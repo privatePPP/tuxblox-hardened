@@ -84,7 +84,6 @@ const LauncherFlags& launcherFlags() {
     static const LauncherFlags flags = [] {
         LauncherFlags out;
         out.geoTool = !flagBool("tuxbloxDisableGeoTool");
-        out.crashTelemetry = !flagBool("tuxbloxDisableCrashTelemetry");
         out.robloxNextVersion = flagBool("tuxbloxEnableRobloxNextVersionDownload");
         out.updater = !flagBool("tuxbloxDisableUpdater");
         out.followPromotedBuild =

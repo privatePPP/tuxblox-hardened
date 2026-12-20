@@ -27,7 +27,6 @@ namespace tuxblox {
 // -- shows a single native message box (no window, no tray icon) before
 // exiting. A clean exit (0) produces no UI at all. Also fires a telemetry
 // upload on a crash if the user has that enabled in Settings.
-int runWatchAndLaunch(const std::string& installDir, LaunchTarget target, const std::string& uri,
-                       const std::string& currentVersion);
+int runWatchAndLaunch(const std::string& installDir, LaunchTarget target, const std::string& uri);
 
 } // namespace tuxblox

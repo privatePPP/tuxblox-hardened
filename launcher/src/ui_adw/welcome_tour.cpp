@@ -60,8 +60,6 @@ struct SwitchChoice {
 };
 
 const SwitchChoice Switches[] = {
-    {"Always send crash reports", "Send the session log and your versions when Roblox crashes",
-     &Settings::sendCrashReports},
     {"Discord Rich Presence", "Show what you're playing or editing on your Discord profile",
      &Settings::discordRpc},
     {"Notify server location", "Show the region of each server you join",

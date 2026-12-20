@@ -48,8 +48,6 @@ private:
     GtkWidget *buildStatCards();
     GtkWidget *buildMemoryCard();
     GtkWidget *buildActions();
-    void sendSessionReport(const Session &session);
-    static void onReportClicked(GtkButton *pButton, gpointer data);
     GtkWidget *buildFindBar();
     GtkWidget *toggleButton(Toggle &toggle, const char *pLabel, bool on);
     GtkWidget *buildFilterButton();

@@ -34,23 +34,19 @@ int main() {
     {
         Settings s = loadSettings(dir);
         assert(s.envVars.empty());
-        assert(s.sendCrashReports == false);
         assert(s.channel == "stable");
         assert(s.autoUpdate == false);
         assert(s.language == "system");
     }
 
-    // Round-trip, including sendCrashReports = false and a non-default channel.
     {
         Settings s;
         s.envVars = "TUXBLOX_LOG=1 DXVK_HUD=fps MY_VAR=hello";
-        s.sendCrashReports = false;
         s.channel = "canary";
         saveSettings(dir, s);
 
         Settings loaded = loadSettings(dir);
         assert(loaded.envVars == "TUXBLOX_LOG=1 DXVK_HUD=fps MY_VAR=hello");
-        assert(loaded.sendCrashReports == false);
         assert(loaded.channel == "canary");
     }
 
@@ -89,7 +85,6 @@ int main() {
 
         Settings s = loadSettings(dir);
         assert(s.envVars.empty());
-        assert(s.sendCrashReports == false);
         assert(s.channel == "stable");
     }
 
@@ -102,7 +97,6 @@ int main() {
 
         Settings s = loadSettings(dir);
         assert(s.envVars.empty());
-        assert(s.sendCrashReports == false);
         assert(s.channel == "stable");
     }
 
@@ -118,7 +112,6 @@ int main() {
 
         Settings s = loadSettings(dir);
         assert(s.envVars == "FOO=bar BAZ=qux");
-        assert(s.sendCrashReports == false);
         assert(s.channel == "stable");
     }
 
@@ -143,7 +136,6 @@ int main() {
 
         Settings s = loadSettings(dir);
         assert(s.envVars == "FOO=bar BAZ=qux");
-        assert(s.sendCrashReports == false);
         assert(s.channel == "canary");
         assert(s.autoUpdate == false);
     }
@@ -183,7 +175,6 @@ int main() {
         // rather than silently turning acceleration off on upgrade.
         assert(s.webviewGpu == true);
         assert(s.envVars == "FOO=bar");
-        assert(s.sendCrashReports == false);
         assert(s.channel == "canary");
         assert(s.autoUpdate == true);
     }
@@ -337,7 +328,6 @@ int main() {
         Settings s = loadSettings(dir);
         assert(s.envVars == "FOO=bar");
         assert(s.channel == "canary");
-        assert(s.sendCrashReports == false);
         assert(s.fastFlags.player.empty());
         assert(s.fastFlags.studio.empty());
     }
@@ -556,7 +546,7 @@ int main() {
         assert(loaded.serverRegionNotify == true);
     }
 
-    // A settings file written before this field existed keeps what it says and reads the new one as off. send_crash_reports is in the fixture because loadSettings reads that one strictly.
+    // A settings file written before this field existed keeps what it says and reads the new one as off.
     {
         fs::create_directories(dir);
         {
@@ -620,7 +610,6 @@ int main() {
         }
         Settings s = loadSettings(dir);
         assert(s.welcomeSeen == false);
-        assert(s.sendCrashReports == true);
         assert(s.channel == "canary");
         assert(s.theme == "grey");   // the theme it names was removed, so it lands on the one that stayed
         fs::remove_all(dir);

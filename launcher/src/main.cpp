@@ -203,7 +203,7 @@ int main(int argc, char** argv) {
                 fprintf(stderr, "TuxBlox: %s\n", e.what());
                 return 1;
             }
-            return runWatchAndLaunch(dir, watchTarget, "", reportedVersion(kTuxBloxVersion));
+            return runWatchAndLaunch(dir, watchTarget, "");
         }
 
         if (arg1 == "--run-exe" && argc > 2) {
@@ -228,7 +228,7 @@ int main(int argc, char** argv) {
                 fprintf(stderr, "TuxBlox: %s\n", e.what());
                 return 1;
             }
-            return runWatchAndLaunch(dir, runTarget, "", reportedVersion(kTuxBloxVersion));
+            return runWatchAndLaunch(dir, runTarget, "");
         }
 
         if (arg1 == "--open-file" && argc > 2) {
@@ -246,7 +246,7 @@ int main(int argc, char** argv) {
                                     i18n::trf("Could not open this file in Roblox Studio:\n{0}", {argv[2]}));
                 return 1;
             }
-            return runWatchAndLaunch(dir, LaunchTarget::Studio, winPath, reportedVersion(kTuxBloxVersion));
+            return runWatchAndLaunch(dir, LaunchTarget::Studio, winPath);
         }
     }
 

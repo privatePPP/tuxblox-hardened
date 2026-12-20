@@ -62,7 +62,6 @@ void initLauncherFlags(const std::string& installDir);
 // this is also the one list of what the launcher actually lets a flag decide.
 struct LauncherFlags {
     bool geoTool = false;             // tuxbloxDisableGeoTool
-    bool crashTelemetry = false;      // tuxbloxDisableCrashTelemetry
     bool robloxNextVersion = false;   // tuxbloxEnableRobloxNextVersionDownload
     bool updater = true;              // tuxbloxDisableUpdater, which only this machine may set
     bool followPromotedBuild = false; // tuxbloxEnableChannelToUpperChannelUpgradeOnBuildPromotion

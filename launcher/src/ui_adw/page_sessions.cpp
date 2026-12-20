@@ -23,21 +23,18 @@
 #include "asset_copy.h"
 #include "asset_filter.h"
 #include "asset_folder.h"
-#include "asset_info.h"
 #include "asset_roblox_player.h"
 #include "asset_roblox_studio.h"
 #include "asset_popout.h"
 #include "asset_save.h"
 #include "asset_search.h"
 #include "asset_stop.h"
-#include "crash_report.h"
 #include "dialog.h"
 #include "install_paths.h"
 #include "message_box.h"
 #include "open_url.h"
 #include "release_stamp.h"
 #include "session_facts.h"
-#include "system_info.h"
 #include "widgets.h"
 
 #include <algorithm>
@@ -415,9 +412,7 @@ GtkWidget *SessionsPage::buildActions() {
     g_signal_connect(pPopOut, "clicked", G_CALLBACK(onPopOutClicked), this);
     gtk_box_append(GTK_BOX(pRow), pPopOut);
 
-    GtkWidget *pReport = labelledIconButton(kAssetInfo, kAssetInfoLen, i18n::tr("Report bug"));
-    g_signal_connect(pReport, "clicked", G_CALLBACK(onReportClicked), this);
-    gtk_box_append(GTK_BOX(pRow), pReport);
+
     return pRow;
 }
 
@@ -893,62 +888,6 @@ void SessionsPage::onSaveChosen(GObject *pSource, GAsyncResult *pResult, gpointe
     g_free(pText);
     g_free(pPath);
     g_object_unref(pFile);
-}
-
-void SessionsPage::sendSessionReport(const Session &session) {
-    CrashReport report;
-    report.launcherVersion = releaseVersion();
-    report.compatVersion = readInstalledCompatVersion(app_.installDir()).value_or("");
-    report.target = session.target;
-    report.tuxbloxExitCode = 0;
-    report.robloxExitCode = std::nullopt;
-    report.logPath = session.capturedLogPath;
-    report.systemInfo = collectSystemInfo();
-    report.settings = app_.snapshot().settings;
-
-    const ReportMessage told = reportResultMessage(uploadCrashReport(report));
-    showErrorMessageBox(told.title, told.body);
-}
-
-void SessionsPage::onReportClicked(GtkButton *pButton, gpointer data) {
-    auto *pSelf = static_cast<SessionsPage *>(data);
-    const AppSnapshot snap = pSelf->app_.snapshot();
-    const Session *pSession = nullptr;
-    for (const Session &session : snap.sessionList) {
-        if (session.pid == pSelf->selectedPid_) pSession = &session;
-    }
-    if (pSession == nullptr) return;
-
-    if (!telemetryReachable()) {
-        showErrorMessageBox(i18n::tr("Unable to report session"),
-                            i18n::tr("You seem to be offline. You need to be online to report sessions. If "
-                                     "you are online, please check your internet connection and try again "
-                                     "later."));
-        return;
-    }
-
-    const int pid = pSession->pid;
-    GtkWidget *pLink = gtk_label_new(nullptr);
-    gtk_label_set_markup(GTK_LABEL(pLink),
-                         "<a href=\"https://tuxblox.net/privacy\">https://tuxblox.net/privacy</a>");
-    gtk_label_set_xalign(GTK_LABEL(pLink), 0.0);
-
-    std::vector<DialogButton> buttons;
-    buttons.push_back({i18n::tr("Cancel"), nullptr, nullptr, false});
-    buttons.push_back({i18n::tr("Report"), "suggested-action", [pSelf, pid] {
-                           const AppSnapshot later = pSelf->app_.snapshot();
-                           for (const Session &session : later.sessionList) {
-                               if (session.pid == pid) pSelf->sendSessionReport(session);
-                           }
-                       },
-                       true});
-
-    AdwDialog *pDialog = buildDialog(i18n::tr("Report session to TuxBlox?"),
-                                     i18n::tr("This will report the session logs and necessary device "
-                                              "information to TuxBlox. Check our Privacy Policy for what is "
-                                              "collected:"),
-                                     std::move(buttons), pLink);
-    adw_dialog_present(pDialog, pSelf->pLogScroll_);
 }
 
 void SessionsPage::onPopOutClicked(GtkButton *pButton, gpointer data) {

@@ -33,7 +33,6 @@ struct FastFlagSet {
 
 struct Settings {
     std::string envVars;
-    bool sendCrashReports = false;
     std::string channel = "stable";
     bool autoUpdate = false;
     std::string gpu;

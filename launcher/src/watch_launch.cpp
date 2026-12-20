@@ -17,7 +17,6 @@
 #include "watch_launch.h"
 
 #include "flag_startup.h"
-#include "crash_report.h"
 #include "i18n.h"
 #include "install_paths.h"
 #include "prefix_session.h"
@@ -28,7 +27,6 @@
 #include "roblox_log_capture.h"
 #include "settings.h"
 #include "server_region.h"
-#include "system_info.h"
 #include "ui_adw/message_box.h"
 #include "fastflag_file.h"
 #include "versions_manifest.h"
@@ -40,12 +38,10 @@
 
 namespace tuxblox {
 
-constexpr long kMaxLogCopyBytes = 4 * 1024 * 1024;
 constexpr long long kMaxSessionLogBytes = 8LL * 1024 * 1024;
 
 
-int runWatchAndLaunch(const std::string& installDir, LaunchTarget target, const std::string& uri,
-                       const std::string& currentVersion) {
+int runWatchAndLaunch(const std::string& installDir, LaunchTarget target, const std::string& uri) {
     setProcessName("tuxbloxWatcher");
 
     initLauncherFlags(installDir);
@@ -144,36 +140,7 @@ int runWatchAndLaunch(const std::string& installDir, LaunchTarget target, const 
         message = i18n::tr("An unknown error has occurred which has crashed TuxBlox.\n") + exitCodeLine;
     }
 
-    auto sendReport = [&] {
-        CrashReport report;
-        report.launcherVersion = currentVersion;
-        report.compatVersion = readInstalledCompatVersion(installDir).value_or("");
-        report.target = target;
-        report.tuxbloxExitCode = protonExitCode;
-        report.robloxExitCode = robloxExitCode;
-        report.logPath = outcome.logPath;
-        report.sessionSeconds = static_cast<long>(std::time(nullptr) - launchStart);
-        report.systemInfo = collectSystemInfo();
-        report.settings = settings;
-        return uploadCrashReport(report);
-    };
-
-    auto withReference = [&](const std::string& reference) {
-        if (reference.empty()) return message;
-        return message + "\n" + i18n::trf("Reference ID: {0}", {reference});
-    };
-
-    const std::string logTail = readLogTail(outcome.logPath, kMaxLogCopyBytes);
-    const bool canReport = launcherFlags().crashTelemetry && telemetryReachable();
-
-    if (!canReport) {
-        showErrorMessageBoxWithCopy(popupTitle, message, logTail);
-    } else if (settings.sendCrashReports) {
-        showErrorMessageBoxWithCopy(popupTitle, withReference(sendReport().referenceId), logTail);
-    } else if (showErrorMessageBoxWithAction(popupTitle, message, i18n::tr("Report"))) {
-        const ReportMessage told = reportResultMessage(sendReport());
-        showErrorMessageBox(told.title, told.body);
-    }
+    showErrorMessageBox(popupTitle, message);
 
     return 1;
 }

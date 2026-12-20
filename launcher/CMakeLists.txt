@@ -195,7 +195,6 @@ add_library(launcher_core STATIC
     src/engine_settings.cpp
     src/fastflag_import.cpp
     src/versions_manifest.cpp
-    src/crash_report.cpp
     src/container_env.cpp
     src/single_instance.cpp
     src/prefix_session.cpp

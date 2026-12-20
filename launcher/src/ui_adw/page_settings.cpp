@@ -253,10 +253,6 @@ void SettingsPage::buildPrivacy() {
     Card card;
     section(i18n::tr("Privacy"), pLinks, card);
 
-    toggleRow(card, i18n::tr("Always send crash reports"),
-              i18n::tr("Send the session log and your versions when Roblox crashes"),
-              &Settings::sendCrashReports);
-
     pDiscordChevron_ = gtk_button_new();
     gtk_button_set_child(GTK_BUTTON(pDiscordChevron_), iconImage(kAssetChevronDown, kAssetChevronDownLen, 14));
     gtk_widget_add_css_class(pDiscordChevron_, "tbx-chevron");

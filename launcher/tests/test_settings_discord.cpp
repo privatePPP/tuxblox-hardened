@@ -48,7 +48,6 @@ int main() {
     assert(!older.discordRpc);
     assert(older.channel == "canary");
     assert(older.gpu == "card0");
-    assert(older.sendCrashReports);
 
     std::filesystem::remove_all(dir);
     return 0;

@@ -101,7 +101,6 @@ Settings loadSettings(const std::string& installDir) {
 
         settings.envVars = j.contains("env_vars") ? j.at("env_vars").get<std::string>()
                                                    : mergeLegacyEnvVars(j);
-        settings.sendCrashReports = j.at("send_crash_reports").get<bool>();
         std::string channel = migrateChannel(j.value("channel", std::string("stable")));
         settings.channel = isKnownChannel(channel) ? channel : "stable";
         // read leniently, same reasoning as "channel" above.
@@ -145,7 +144,6 @@ void saveSettings(const std::string& installDir, const Settings& settings) {
 
         nlohmann::json j;
         j["env_vars"] = settings.envVars;
-        j["send_crash_reports"] = settings.sendCrashReports;
         j["channel"] = settings.channel;
         j["auto_update"] = settings.autoUpdate;
         j["webview_gpu"] = settings.webviewGpu;
