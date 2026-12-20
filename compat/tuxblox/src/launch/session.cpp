@@ -20,6 +20,7 @@
 // third_party_licenses/proton/LICENSE.proton for the full text.
 
 #include "launch/session.h"
+#include "launch/inherited_environment.h"
 
 #include "prefix/webview_mode.h"
 #include "support/log_limit.h"
@@ -130,8 +131,10 @@ Session::Session(Proton& protonDist, fs::path prefix)
     for (char **ppEntry = environ; ppEntry != nullptr && *ppEntry != nullptr; ppEntry++) {
         const std::string entry = *ppEntry;
         const size_t equals = entry.find('=');
-        if (equals != std::string::npos) {
-            env[entry.substr(0, equals)] = entry.substr(equals + 1);
+        if (equals == std::string::npos) continue;
+        const std::string name = entry.substr(0, equals);
+        if (inheritSessionVariable(name)) {
+            env[name] = entry.substr(equals + 1);
         }
     }
 

@@ -41,6 +41,10 @@ g++ -std=c++17 -O0 -g -Wall -Wextra -UNDEBUG \
     -lcurl -lpthread
 "$out/test_flags"
 
+g++ -std=c++17 -O0 -g -Wall -Wextra -UNDEBUG -I ../src \
+    -o "$out/test_inherited_environment" test_inherited_environment.cpp
+"$out/test_inherited_environment"
+
 g++ -std=c++17 -O0 -g -Wall -Wextra -UNDEBUG \
     -o "$out/test_account_name" test_account_name.cpp ../src/support/account_name.cpp
 "$out/test_account_name"
