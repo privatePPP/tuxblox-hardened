@@ -38,7 +38,7 @@ static void makeFixtureTarGz(const std::string& path) {
     archive_entry_set_pathname(entry, "hello.txt");
     archive_entry_set_size(entry, static_cast<int64_t>(strlen(content)));
     archive_entry_set_filetype(entry, AE_IFREG);
-    archive_entry_set_perm(entry, 0644);
+    archive_entry_set_perm(entry, 0664);
     archive_write_header(a, entry);
     archive_write_data(a, content, strlen(content));
     archive_entry_free(entry);
@@ -174,6 +174,8 @@ int main() {
     std::ifstream in(destDir / "hello.txt");
     std::string content((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
     assert(content == "hello from tuxblox test fixture");
+    const auto permission = fs::status(destDir / "hello.txt").permissions();
+    assert((permission & fs::perms::group_write) == fs::perms::none);
 
     fs::remove(archivePath);
     fs::remove_all(destDir);

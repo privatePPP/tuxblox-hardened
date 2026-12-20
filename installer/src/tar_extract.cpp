@@ -90,8 +90,7 @@ void extractTarZst(const std::string& archivePath, const std::string& destDir,
     // absolute pathname of their own -- is instead enforced by
     // isUnsafeEntryPath() on the *original* entry name before rewriting.
     archive_write_disk_set_options(ext,
-        ARCHIVE_EXTRACT_TIME | ARCHIVE_EXTRACT_PERM | ARCHIVE_EXTRACT_ACL |
-        ARCHIVE_EXTRACT_FFLAGS | ARCHIVE_EXTRACT_SECURE_NODOTDOT |
+        ARCHIVE_EXTRACT_TIME | ARCHIVE_EXTRACT_PERM | ARCHIVE_EXTRACT_SECURE_NODOTDOT |
         ARCHIVE_EXTRACT_SECURE_SYMLINKS);
 
     if (archive_read_open_filename(a, archivePath.c_str(), 1 << 16) != ARCHIVE_OK) {
@@ -122,6 +121,7 @@ void extractTarZst(const std::string& archivePath, const std::string& destDir,
 
         fs::path entryDest = realDest / entryName;
         archive_entry_set_pathname(entry, entryDest.string().c_str());
+        archive_entry_set_perm(entry, archive_entry_perm(entry) & 0755);
 
         r = archive_write_header(ext, entry);
         if (r != ARCHIVE_OK) {
