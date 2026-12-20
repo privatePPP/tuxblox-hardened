@@ -17,10 +17,6 @@
 cmake_minimum_required(VERSION 3.16)
 project(TuxBloxLauncher CXX)
 
-# Lets the end-to-end test point the binaries at a local server. Never set for a shipped build:
-# see setupBaseUrl() for why an environment variable that redirects downloads must not exist there.
-option(TUXBLOX_TEST_SETUP_URL "Honour $TUXBLOX_SETUP_URL (testing only)" OFF)
-
 # The Flatpak runtime already carries these
 option(TUXBLOX_SYSTEM_LIBS "Link the system curl, archive, zstd, zlib and openssl" OFF)
 option(TUXBLOX_SYSTEM_UI "Find GTK and libadwaita with pkg-config, shipping no stack" OFF)
@@ -172,7 +168,6 @@ add_library(launcher_core STATIC
     src/downloader.cpp
     src/install_concurrency.cpp
     src/tar_extract.cpp
-    src/manifest.cpp
     src/lnk_resolver.cpp
     src/launch_paths.cpp
     src/mac_client.cpp
@@ -226,9 +221,6 @@ target_include_directories(launcher_core PUBLIC
     src third_party ${TUXBLOX_SHARED_FLAGS} ${TUXBLOX_I18N_DIR}/src ${CMAKE_BINARY_DIR}/generated ${TUXBLOX_UI_SRC}
     ${TUXBLOX_SHARED_INCLUDE} ${TUXBLOX_SHARED_CRYPTO} ${TUXBLOX_SHARED_RELEASE}
     ${TUXBLOX_SHARED_PATHS} ${CMAKE_BINARY_DIR}/generated)
-if(TUXBLOX_TEST_SETUP_URL)
-    target_compile_definitions(launcher_core PUBLIC TUXBLOX_TEST_SETUP_URL)
-endif()
 target_link_libraries(launcher_core PUBLIC
     ${TUXBLOX_SHARED_LIBS} ${CMAKE_DL_LIBS} Threads::Threads)
 # --exclude-libs keeps these archives' symbols out of the binary's dynamic symbol table. They are

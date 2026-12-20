@@ -35,7 +35,6 @@
 #include "container_env.h"
 #include "downloader.h"
 #include "install_concurrency.h"
-#include "manifest.h"
 #include "prefix_session.h"
 #include "roblox_deploy.h"
 #include "tar_extract.h"

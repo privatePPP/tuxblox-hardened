@@ -88,15 +88,14 @@ int main() {
         assert(s.channel == "stable");
     }
 
-    // Missing field -> defaults wholesale (loadSettings never throws, never
-    // partially applies).
+    // Older settings without telemetry fields keep their launch preferences.
     {
         std::ofstream out(dir + "/settings.json", std::ios::binary);
         out << R"({"proton_env_vars": "FOO=bar"})";
         out.close();
 
         Settings s = loadSettings(dir);
-        assert(s.envVars.empty());
+        assert(s.envVars == "FOO=bar");
         assert(s.channel == "stable");
     }
 
