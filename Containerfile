@@ -18,10 +18,18 @@ FROM registry.gitlab.steamos.cloud/proton/sniper/sdk:3.0.20250519.130773-0
 
 # sniper ships meson 1.0.1; gstreamer needs 1.4 and gst-orc needs 1.3.
 ARG MESON_VERSION=1.7.0
-RUN curl -sSfL "https://github.com/mesonbuild/meson/releases/download/${MESON_VERSION}/meson-${MESON_VERSION}.tar.gz" \
-        | tar -xz -C /opt \
-    && ln -sf "/opt/meson-${MESON_VERSION}/meson.py" /usr/local/bin/meson \
-    && meson --version
+# SHA-256 recorded by Buildroot after checking the Meson release signature.
+RUN set -eu; \
+    archive="$(mktemp)"; \
+    curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' \
+        "https://github.com/mesonbuild/meson/releases/download/${MESON_VERSION}/meson-${MESON_VERSION}.tar.gz" \
+        --output "$archive"; \
+    printf '%s  %s\n' 08efbe84803eed07f863b05092d653a9d348f7038761d900412fddf56deb0284 "$archive" \
+        | sha256sum -c -; \
+    tar -xzf "$archive" -C /opt; \
+    rm -f "$archive"; \
+    ln -sf "/opt/meson-${MESON_VERSION}/meson.py" /usr/local/bin/meson; \
+    meson --version
 
 # libsoup's dependencies. The steamrt4 SDK carries these; sniper does not, and
 # a missing one fails the configure step outright rather than degrading. Both

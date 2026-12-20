@@ -313,7 +313,7 @@ record-provenance:
 $(PODMAN): Containerfile
 	@mkdir -p $(dir $@)
 	podman info >/dev/null
-	podman build -t tuxblox-builder -f $(ROOT)/Containerfile $(ROOT)
+	podman build --http-proxy=false -t tuxblox-builder -f $(ROOT)/Containerfile $(ROOT)
 	@touch $@
 
 $(SUBMODULES): .gitmodules
