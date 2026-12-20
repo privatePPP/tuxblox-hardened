@@ -264,7 +264,7 @@ GtkWidget *buildOptionalPage(Tour &) {
     gtk_box_append(GTK_BOX(pBox), pHeading);
 
     const std::string policy =
-        i18n::tr("Session diagnostics are kept locally.") +
+        std::string(i18n::tr("Session diagnostics are kept locally.")) +
         " <a href=\"https://tuxblox.net/privacy\">" + i18n::tr("Privacy Policy") + "</a> \xC2\xB7 " +
         "<a href=\"https://tuxblox.net/terms\">" + i18n::tr("Terms of Use") + "</a>";
     GtkWidget *pPolicy = gtk_label_new(policy.c_str());
