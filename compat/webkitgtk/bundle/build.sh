@@ -19,7 +19,7 @@ set -eo pipefail
 cd "$(dirname "$0")"
 
 echo ":: Building builder container image"
-podman build -t tuxblox-webkitgtk-builder -f Containerfile .
+podman build --http-proxy=false -t tuxblox-webkitgtk-builder -f Containerfile .
 
 echo ":: Verifying source archives"
 if [ ! -f sha256sums ]; then
