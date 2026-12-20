@@ -42,26 +42,16 @@ int main() {
         out << "hello tuxblox";
     }
 
-    // Happy path via file:// (no network needed).
-    {
-        std::atomic<bool> cancel{false};
-        auto outcome = downloadFile("file://" + srcPath.string(), destPath.string(),
-            [](uint64_t, uint64_t) {}, &cancel);
-        assert(outcome.result == DownloadResult::Ok);
-
-        std::ifstream in(destPath, std::ios::binary);
-        std::string content((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
-        assert(content == "hello tuxblox");
-    }
-    fs::remove(destPath);
-
-    // Failure path: nonexistent source.
-    {
-        std::atomic<bool> cancel{false};
-        auto outcome = downloadFile("file:///nonexistent/tuxblox_test_missing.bin",
-            destPath.string(), [](uint64_t, uint64_t) {}, &cancel);
+    // Local and plaintext URLs are rejected before touching the destination.
+    for (const auto& url : {"file://" + srcPath.string(), std::string("http://localhost/fixture")}) {
+        std::ofstream(destPath) << "existing file";
+        const auto outcome = downloadFile(url, destPath.string(), {}, nullptr);
         assert(outcome.result == DownloadResult::Failed);
         assert(!outcome.errorMessage.empty());
+        std::ifstream in(destPath);
+        std::string content;
+        std::getline(in, content);
+        assert(content == "existing file");
     }
 
     fs::remove(srcPath);

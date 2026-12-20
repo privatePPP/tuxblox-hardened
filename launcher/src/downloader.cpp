@@ -20,6 +20,9 @@
 #include "ca_bundle.h"
 #include <curl/curl.h>
 #include <cstdio>
+#include <cstdlib>
+#include <fcntl.h>
+#include <unistd.h>
 
 namespace tuxblox {
 
@@ -61,16 +64,26 @@ DownloadOutcome downloadFile(const std::string& url,
                               const std::string& destPath,
                               const DownloadProgressFn& onProgress,
                               const std::atomic<bool>* cancel) {
+    if (url.rfind("https://", 0) != 0) {
+        return {DownloadResult::Failed, "downloadFile: HTTPS is required"};
+    }
     CURL* curl = curl_easy_init();
     if (!curl) {
         return {DownloadResult::Failed, "downloadFile: curl_easy_init failed"};
     }
 
-    WriteContext writeCtx;
-    writeCtx.file = fopen(destPath.c_str(), "wb");
-    if (!writeCtx.file) {
+    std::string temporary = destPath + ".tmp.XXXXXX";
+    const int fd = mkostemp(temporary.data(), O_CLOEXEC);
+    if (fd < 0) {
         curl_easy_cleanup(curl);
-        return {DownloadResult::Failed, "downloadFile: cannot open " + destPath + " for writing"};
+        return {DownloadResult::Failed, "downloadFile: cannot create temporary download"};
+    }
+    WriteContext writeCtx{fdopen(fd, "wb")};
+    if (!writeCtx.file) {
+        close(fd);
+        unlink(temporary.c_str());
+        curl_easy_cleanup(curl);
+        return {DownloadResult::Failed, "downloadFile: cannot open temporary download"};
     }
 
     ProgressContext progressCtx{&onProgress, cancel};
@@ -95,25 +108,29 @@ DownloadOutcome downloadFile(const std::string& url,
     curl_easy_setopt(curl, CURLOPT_CONNECTTIMEOUT, 30L);
 
     CURLcode res = curl_easy_perform(curl);
-    fclose(writeCtx.file);
+    const bool closed = fclose(writeCtx.file) == 0;
 
     long httpCode = 0;
     curl_easy_getinfo(curl, CURLINFO_RESPONSE_CODE, &httpCode);
     curl_easy_cleanup(curl);
 
     if (res == CURLE_ABORTED_BY_CALLBACK) {
-        std::remove(destPath.c_str());
+        unlink(temporary.c_str());
         return {DownloadResult::Cancelled, ""};
     }
     if (res != CURLE_OK) {
-        std::remove(destPath.c_str());
+        unlink(temporary.c_str());
         return {DownloadResult::Failed, errBuf[0] ? errBuf : curl_easy_strerror(res)};
     }
     if (httpCode != 0 && (httpCode < 200 || httpCode >= 300)) {
-        std::remove(destPath.c_str());
+        unlink(temporary.c_str());
         return {DownloadResult::Failed, "HTTP " + std::to_string(httpCode)};
     }
 
+    if (!closed || rename(temporary.c_str(), destPath.c_str()) != 0) {
+        unlink(temporary.c_str());
+        return {DownloadResult::Failed, "downloadFile: cannot commit temporary download"};
+    }
     return {DownloadResult::Ok, ""};
 }
 
