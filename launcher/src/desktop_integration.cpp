@@ -324,7 +324,14 @@ static bool runningFromInstall(const std::string& launcherExePath) {
     }
 }
 
+bool stagingInstall(const std::string& installDir) {
+    if (installDir.empty()) return false;
+    std::error_code error;
+    return fs::exists(fs::path(installDir) / ".tuxblox-staging", error) && !error;
+}
+
 void writeDesktopEntries(const std::string& launcherExePath) {
+    if (stagingInstall(fs::path(launcherExePath).parent_path().string())) return;
     if (!runningFromInstall(launcherExePath) || anotherInstallOwnsEntries(launcherExePath)) return;
     const std::string command = launcherCommandPath(launcherExePath);
     try {
@@ -457,6 +464,7 @@ void writeDesktopEntries(const std::string& launcherExePath) {
 }
 
 void claimLaunchAssociations(const std::string& installDir, LaunchTarget target) {
+    if (stagingInstall(installDir)) return;
     if (isFlatpak()) return;
     if (std::getenv("TUXBLOX_SKIP_XDG_MIME")) return;
     if (!loadSettings(installDir).setDefaultHandler) return;
@@ -479,6 +487,7 @@ void claimLaunchAssociations(const std::string& installDir, LaunchTarget target)
 }
 
 void ensureDesktopIntegration(const std::string& launcherExePath, const std::string& installDir) {
+    if (stagingInstall(installDir)) return;
     if (isFlatpak()) return;
     if (!runningFromInstall(launcherExePath) || anotherInstallOwnsEntries(launcherExePath)) return;
     writeDesktopEntries(launcherExePath);

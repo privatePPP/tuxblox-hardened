@@ -301,6 +301,7 @@ std::string clientDesktopEntry(LaunchTarget target, const std::string& launcherE
 
 bool writeClientDesktopShortcut(const std::string& installDir, const std::string& launcherExePath,
                                 LaunchTarget target) {
+    if (stagingInstall(installDir)) return false;
     const ExportTarget *pTarget = nullptr;
     for (const auto& candidate : exportTargets()) {
         const bool player = std::string(candidate.slug) == "player";
@@ -447,6 +448,7 @@ void exportPrefixShortcutsTo(const std::string& installDir, const std::string& l
 }
 
 void exportPrefixShortcuts(const std::string& installDir, const std::string& launcherExePath) {
+    if (stagingInstall(installDir)) return;
     const char* home = std::getenv("HOME");
     if (!home || home[0] == '\0') return;
     refreshClientDesktopShortcuts(installDir, launcherExePath);

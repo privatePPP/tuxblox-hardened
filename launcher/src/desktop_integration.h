@@ -22,6 +22,8 @@
 
 namespace tuxblox {
 
+bool stagingInstall(const std::string& installDir);
+
 void writeDesktopEntries(const std::string& launcherExePath);
 
 void ensureDesktopIntegration(const std::string& launcherExePath, const std::string& installDir);

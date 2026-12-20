@@ -26,6 +26,7 @@ cp -a -- "$source_dir"/{TuxBloxLauncher,studio-mcp,compat} "$dest/"
 install -m 644 LICENSE "$dest/LICENSE"
 install -m 755 tools/private/diagnostics.py "$dest/tuxblox-diagnostics"
 mkdir -m 700 -- "$dest/runtime" "$dest/logs"
+: > "$dest/.tuxblox-staging"
 "$dest/TuxBloxLauncher" --version
 "$dest/compat/main" --version
 "$dest/studio-mcp" --version
