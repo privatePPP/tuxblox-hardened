@@ -18,7 +18,11 @@
 #include "i18n.h"
 #include "json.hpp"
 #include "system_info.h"
+#include <cstdio>
+#include <cstdlib>
+#include <fcntl.h>
 #include <filesystem>
+#include <unistd.h>
 #include <fstream>
 #include <sstream>
 
@@ -158,9 +162,22 @@ void saveSettings(const std::string& installDir, const Settings& settings) {
         j["fast_flags"] = {{"player", fastFlagsToJson(settings.fastFlags.player)},
                             {"studio", fastFlagsToJson(settings.fastFlags.studio)}};
 
-        std::ofstream file(settingsFilePath(installDir), std::ios::binary);
-        if (!file) return;
-        file << j.dump(2);
+        const std::string contents = j.dump(2);
+        const std::string destination = settingsFilePath(installDir);
+        std::string temporary = destination + ".tmp.XXXXXX";
+        const int fd = mkostemp(temporary.data(), O_CLOEXEC);
+        if (fd < 0) return;
+        FILE* file = fdopen(fd, "wb");
+        if (!file) {
+            close(fd);
+            unlink(temporary.c_str());
+            return;
+        }
+        const bool wrote = fwrite(contents.data(), 1, contents.size(), file) == contents.size();
+        const bool closed = fclose(file) == 0;
+        if (!wrote || !closed || rename(temporary.c_str(), destination.c_str()) != 0) {
+            unlink(temporary.c_str());
+        }
     } catch (...) {
     }
 }

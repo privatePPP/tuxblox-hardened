@@ -350,7 +350,7 @@ void Session::openLogFile() {
     std::error_code error;
     fs::remove(logPath, error);
 
-    logFd = ::open(logPath.c_str(), O_WRONLY | O_CREAT | O_APPEND | O_CLOEXEC, 0644);
+    logFd = ::open(logPath.c_str(), O_WRONLY | O_CREAT | O_EXCL | O_APPEND | O_CLOEXEC, 0600);
     if (logFd < 0) {
         log("Could not open log file \"" + logPath.string() + "\": " + std::strerror(errno));
         env["WINEDEBUG"] = "-all";
@@ -362,23 +362,19 @@ void Session::openLogFile() {
     watchLogFile(logFd);
 }
 
-void Session::writeLogHeader(const std::vector<std::string>& target) {
+void Session::writeLogHeader() {
     if (logFd < 0) {
         return;
     }
 
     std::string header = "======================\n";
     header += "TuxBlox: " + buildVersion + "\n";
-    header += "Launched as: " + invocation + "\n";
-    header += "Command: " + joinCommandLine(target) + "\n";
 
     struct utsname info = {};
     if (::uname(&info) == 0) {
         header += std::string("Kernel: ") + info.sysname + " " + info.release + " " +
                   info.version + " " + info.machine + "\n";
     }
-    header += "WINEDEBUG: " + env["WINEDEBUG"] + "\n";
-    header += "WINEDLLOVERRIDES: " + env["WINEDLLOVERRIDES"] + "\n";
     header += "======================\n";
 
     ssize_t written = ::write(logFd, header.data(), header.size());
@@ -773,7 +769,7 @@ std::string primaryScreenSize() {
 }
 
 int Session::run(const std::vector<std::string>& target) {
-    writeLogHeader(target);
+    writeLogHeader();
 
     targetIsInstaller = !target.empty() && imageIsInstaller(imageNameOf(target.front()));
 

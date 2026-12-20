@@ -147,19 +147,22 @@ bool capSessionLog(const std::string& logPath, long long maxBytes) {
     }
     in.close();
 
-    const std::string capped = logPath + ".capped";
-    {
-        std::ofstream out(capped, std::ios::binary | std::ios::trunc);
-        if (!out) return false;
-        out << head;
-        if (!head.empty() && head.back() != '\n') out << "\n";
-        out << "(" << dropped << " lines truncated)\n" << tail;
-        out.flush();
-        if (!out) {
-            out.close();
-            fs::remove(capped, ec);
-            return false;
-        }
+    const std::string clipped = head + (!head.empty() && head.back() != '\n' ? "\n" : "") +
+        "(" + std::to_string(dropped) + " lines truncated)\n" + tail;
+    std::string capped = logPath + ".tmp.XXXXXX";
+    const int fd = mkostemp(capped.data(), O_CLOEXEC);
+    if (fd < 0) return false;
+    FILE* out = fdopen(fd, "wb");
+    if (!out) {
+        close(fd);
+        fs::remove(capped, ec);
+        return false;
+    }
+    const bool wrote = fwrite(clipped.data(), 1, clipped.size(), out) == clipped.size();
+    const bool closed = fclose(out) == 0;
+    if (!wrote || !closed) {
+        fs::remove(capped, ec);
+        return false;
     }
 
     fs::rename(capped, logPath, ec);
@@ -215,19 +218,27 @@ bool TrackedProcess::start(const std::vector<std::string>& argv, const std::vect
     }
     if (argv.empty()) return false;
 
+    int logFd = -1;
+    if (!logFilePath.empty()) {
+        logFd = ::open(logFilePath.c_str(), O_CREAT | O_WRONLY | O_EXCL | O_CLOEXEC, 0600);
+        if (logFd < 0) return false;
+    }
+
     pid_t pid = fork();
-    if (pid < 0) return false;
+    if (pid < 0) {
+        if (logFd >= 0) {
+            close(logFd);
+            unlink(logFilePath.c_str());
+        }
+        return false;
+    }
 
     if (pid == 0) {
         setpgid(0, 0);
 
-        if (!logFilePath.empty()) {
-            int fd = ::open(logFilePath.c_str(), O_CREAT | O_WRONLY | O_TRUNC, 0644);
-            if (fd >= 0) {
-                dup2(fd, STDOUT_FILENO);
-                dup2(fd, STDERR_FILENO);
-                if (fd > STDERR_FILENO) close(fd);
-            }
+        if (logFd >= 0) {
+            if (dup2(logFd, STDOUT_FILENO) < 0 || dup2(logFd, STDERR_FILENO) < 0) _exit(126);
+            if (logFd > STDERR_FILENO) close(logFd);
         }
 
         clearInheritedQtEnvironment();
@@ -244,6 +255,8 @@ bool TrackedProcess::start(const std::vector<std::string>& argv, const std::vect
         execvp(cargv[0], cargv.data());
         _exit(127); // only reached if execvp failed
     }
+
+    if (logFd >= 0) close(logFd);
 
     {
         std::lock_guard<std::mutex> lock(mutex_);

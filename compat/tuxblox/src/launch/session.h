@@ -97,7 +97,7 @@ public:
 
 private:
     void openLogFile();
-    void writeLogHeader(const std::vector<std::string>& target);
+    void writeLogHeader();
 
     // Writes the marker lines the launcher reads the wrapped process's exit
     // code back out of, since this process's own code is a fixed 0/1/2.
