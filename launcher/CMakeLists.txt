@@ -199,7 +199,6 @@ add_library(launcher_core STATIC
     src/roblox_log_capture.cpp
     src/roblox_deploy.cpp
     src/roblox_autoupdate.cpp
-    src/image_fetch.cpp
     src/markdown.cpp
     src/roblox_registry.cpp
     src/prefix_file_bridge.cpp

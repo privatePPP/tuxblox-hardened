@@ -16,13 +16,11 @@
 
 #include "markdown_view.h"
 
-#include "image_fetch.h"
 #include "open_url.h"
 #include "widgets.h"
 
 #include <algorithm>
 #include <string>
-#include <thread>
 #include <utility>
 #include <vector>
 
@@ -53,56 +51,10 @@ GtkWidget *markupLabel(const std::string &markup, const char *pStyleClass) {
     return pLabel;
 }
 
-struct PendingImage {
-    GtkWidget *pPicture = nullptr;
-    GtkWidget *pAlt = nullptr;
-    std::string bytes;
-};
-
-gboolean applyImage(gpointer data) {
-    auto *pPending = static_cast<PendingImage *>(data);
-    if (pPending->bytes.empty() || !GTK_IS_WIDGET(pPending->pPicture)) {
-        delete pPending;
-        return G_SOURCE_REMOVE;
-    }
-
-    GBytes *pBytes = g_bytes_new(pPending->bytes.data(), pPending->bytes.size());
-    GdkTexture *pTexture = gdk_texture_new_from_bytes(pBytes, nullptr);
-    g_bytes_unref(pBytes);
-
-    if (pTexture != nullptr) {
-        gtk_picture_set_paintable(GTK_PICTURE(pPending->pPicture), GDK_PAINTABLE(pTexture));
-        g_object_unref(pTexture);
-        gtk_widget_set_visible(pPending->pPicture, TRUE);
-        if (GTK_IS_WIDGET(pPending->pAlt)) gtk_widget_set_visible(pPending->pAlt, FALSE);
-    }
-    delete pPending;
-    return G_SOURCE_REMOVE;
-}
-
-void fetchImageAsync(const std::string &url, GtkWidget *pPicture, GtkWidget *pAlt) {
-    if (!imageUrlAllowed(url)) return;
-    std::thread([url, pPicture, pAlt] {
-        auto *pPending = new PendingImage{pPicture, pAlt, fetchImage(url)};
-        g_idle_add(applyImage, pPending);
-    }).detach();
-}
-
 GtkWidget *imageBlock(const Span &span) {
-    GtkWidget *pBox = gtk_box_new(GTK_ORIENTATION_VERTICAL, 6);
     GtkWidget *pAlt = tbxLabel(span.text.empty() ? "image" : span.text, "tbx-md-image-alt");
     gtk_widget_set_halign(pAlt, GTK_ALIGN_START);
-
-    GtkWidget *pPicture = gtk_picture_new();
-    gtk_picture_set_can_shrink(GTK_PICTURE(pPicture), TRUE);
-    gtk_picture_set_content_fit(GTK_PICTURE(pPicture), GTK_CONTENT_FIT_SCALE_DOWN);
-    gtk_widget_set_halign(pPicture, GTK_ALIGN_START);
-    gtk_widget_set_visible(pPicture, FALSE);
-
-    gtk_box_append(GTK_BOX(pBox), pPicture);
-    gtk_box_append(GTK_BOX(pBox), pAlt);
-    fetchImageAsync(span.imageSrc, pPicture, pAlt);
-    return pBox;
+    return pAlt;
 }
 
 void onLinkActivated(GtkLabel *, const char *pUri, gpointer) {
