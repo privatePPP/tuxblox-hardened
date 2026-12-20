@@ -79,7 +79,6 @@ private:
     static gboolean onTerminateReset(gpointer data);
     static void onWipe(GtkButton *pButton, gpointer data);
     static void onUninstallRoblox(GtkButton *pButton, gpointer data);
-    static void onUninstall(GtkButton *pButton, gpointer data);
 
     App &app_;
     Settings pending_;
@@ -91,7 +90,6 @@ private:
 
     GtkWidget *pTheme_ = nullptr;
     GtkWidget *pLanguage_ = nullptr;
-    GtkWidget *pChannel_ = nullptr;
     GtkWidget *pGpu_ = nullptr;
     GtkWidget *pEnvironment_ = nullptr;
     guint envTimer_ = 0;
@@ -108,8 +106,6 @@ private:
     GtkButton *pUninstallRoblox_ = nullptr;
     GtkWidget *pUninstallRobloxError_ = nullptr;
     GtkWidget *pWipeError_ = nullptr;
-    GtkButton *pUninstall_ = nullptr;
-    GtkWidget *pUninstallError_ = nullptr;
     bool seeded_ = false;
     bool seeding_ = false;
 };

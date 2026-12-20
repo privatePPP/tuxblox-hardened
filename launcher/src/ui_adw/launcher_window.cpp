@@ -16,7 +16,6 @@
 
 #include "launcher_window.h"
 #include "adw_look.h"
-#include "asset_download.h"
 #include "asset_engine.h"
 #include "asset_fastflags.h"
 #include "asset_home.h"
@@ -32,7 +31,6 @@
 #include "packaged_form.h"
 #include "version.h"
 #include "page.h"
-#include "update_changes.h"
 #include "page_about.h"
 #include "page_engine.h"
 #include "page_home.h"
@@ -85,7 +83,6 @@ struct WindowUi {
     guint tickId = 0;
     bool activated = false;
     bool welcomeOpen = false;
-    GtkWidget *pUpdateButton = nullptr;
 };
 
 std::string tabName(Tab tab) {
@@ -164,13 +161,6 @@ gboolean onTick(gpointer data) {
 
     showTab(*pUi, snap.activeTab);
     usePointerCursorOnControls(GTK_WIDGET(pUi->pWindow));
-    if (pUi->pUpdateButton != nullptr) {
-        gtk_widget_set_visible(pUi->pUpdateButton,
-                               snap.updateAvailableVersion.has_value() || snap.updateAwaitingRestart);
-    }
-    const char *pTitle = snap.internalBuild ? "TuxBlox (Internal)" : "TuxBlox";
-    gtk_window_set_title(pUi->pWindow, pTitle);
-    if (pUi->pBrandName) gtk_label_set_text(pUi->pBrandName, pTitle);
     if (pUi->appliedTheme != launcherThemeFor(snap.settings.theme)) {
         pUi->appliedTheme = launcherThemeFor(snap.settings.theme);
         applyLauncherTheme(pUi->appliedTheme);
@@ -194,7 +184,7 @@ gboolean onTick(gpointer data) {
         showNotice(GTK_WIDGET(pUi->pWindow), i18n::tr("Distrobox GPU Passthrough"), snap.containerWarning);
     }
 
-    if (app.shouldQuit() || app.needsInstallerHandoff() || app.needsUninstallHandoff()) {
+    if (app.shouldQuit()) {
         pUi->tickId = 0;
         gtk_window_close(pUi->pWindow);
         return G_SOURCE_REMOVE;
@@ -282,7 +272,6 @@ GtkWidget *buildChrome(WindowUi &ui) {
     adw_header_bar_set_title_widget(ADW_HEADER_BAR(pHeader), pTitle);
     adw_header_bar_set_decoration_layout(ADW_HEADER_BAR(pHeader), ":minimize,maximize,close");
     adw_header_bar_pack_start(ADW_HEADER_BAR(pHeader), pBrand);
-    if (ui.pUpdateButton != nullptr) adw_header_bar_pack_end(ADW_HEADER_BAR(pHeader), ui.pUpdateButton);
 
     // whatever a page holds, it scrolls rather than pushing the window bigger
     GtkWidget *pPages = gtk_scrolled_window_new();
@@ -300,80 +289,10 @@ GtkWidget *buildChrome(WindowUi &ui) {
     return pView;
 }
 
-GtkWidget *updateDetails(const std::string &release, const std::vector<ComponentChange> &changes) {
-    GtkWidget *pBox = gtk_box_new(GTK_ORIENTATION_VERTICAL, 2);
-    gtk_widget_set_margin_top(pBox, 8);
-
-    GtkWidget *pRelease = gtk_label_new(i18n::trf("Release {0}", {release}).c_str());
-    gtk_label_set_xalign(GTK_LABEL(pRelease), 0.0);
-    gtk_widget_add_css_class(pRelease, "heading");
-    gtk_box_append(GTK_BOX(pBox), pRelease);
-
-    for (const ComponentChange &change : changes) {
-        GtkWidget *pLine = gtk_label_new(changeLine(change).c_str());
-        gtk_label_set_xalign(GTK_LABEL(pLine), 0.0);
-        gtk_label_set_wrap(GTK_LABEL(pLine), TRUE);
-        gtk_widget_add_css_class(pLine, "dim-label");
-        gtk_box_append(GTK_BOX(pBox), pLine);
-    }
-
-    GtkWidget *pQuestion = gtk_label_new(i18n::tr("Would you like to update?"));
-    gtk_label_set_xalign(GTK_LABEL(pQuestion), 0.0);
-    gtk_label_set_wrap(GTK_LABEL(pQuestion), TRUE);
-    gtk_widget_set_margin_top(pQuestion, 10);
-    gtk_box_append(GTK_BOX(pBox), pQuestion);
-    return pBox;
-}
-
-void onUpdateClicked(GtkButton *, gpointer data) {
-    auto *pUi = static_cast<WindowUi *>(data);
-    const AppSnapshot snap = pUi->pApp->snapshot();
-    if (snap.updateAwaitingRestart) {
-        AdwDialog *pDialog = buildDialog(i18n::tr("Update installed"),
-                                         i18n::tr("Restart TuxBlox to use it."),
-                                         {{i18n::tr("OK"), nullptr, nullptr, true}}, nullptr);
-        adw_dialog_present(pDialog, GTK_WIDGET(pUi->pStack));
-        return;
-    }
-    if (!snap.updateAvailableVersion) return;
-    App *pApp = pUi->pApp;
-    if (snap.updateNeedsExternalAction && !snap.flatpakBundleBehindRelease) {
-        AdwDialog *pDialog = buildDialog(i18n::tr("Update available"),
-                                         i18n::tr("TuxBlox cannot replace itself where it is kept. Download it again to update."),
-                                         {{i18n::tr("OK"), nullptr, nullptr, true}},
-                                         updateDetails(*snap.updateAvailableVersion, snap.updateChanges));
-        adw_dialog_present(pDialog, GTK_WIDGET(pUi->pStack));
-        return;
-    }
-    if (snap.flatpakBundleBehindRelease) {
-        AdwDialog *pDialog = buildDialog(i18n::tr("Update available"),
-                                         i18n::tr("Run \"flatpak update\" to install it."),
-                                         {{i18n::tr("OK"), nullptr, nullptr, true}},
-                                         updateDetails(*snap.updateAvailableVersion, snap.updateChanges));
-        adw_dialog_present(pDialog, GTK_WIDGET(pUi->pStack));
-        return;
-    }
-    AdwDialog *pDialog = buildDialog(i18n::tr("Update available"), i18n::tr("A new update is available"),
-                                     {{i18n::tr("Not now"), nullptr, nullptr},
-                                      {i18n::tr("Update"), "suggested-action", [pApp] { pApp->requestUpdateNow(); }, true}},
-                                     updateDetails(*snap.updateAvailableVersion, snap.updateChanges));
-    adw_dialog_present(pDialog, GTK_WIDGET(pUi->pStack));
-}
-
 void prepareContent(WindowUi &ui) {
     GtkWidget *pStack = gtk_stack_new();
     ui.pStack = GTK_STACK(pStack);
 
-    if (!isFlatpak()) {
-        GtkWidget *pUpdate = gtk_button_new();
-        gtk_button_set_child(GTK_BUTTON(pUpdate), iconImage(kAssetDownload, kAssetDownloadLen, 14));
-        gtk_widget_add_css_class(pUpdate, "update-button");
-        gtk_widget_set_valign(pUpdate, GTK_ALIGN_CENTER);
-        gtk_widget_set_visible(pUpdate, FALSE);
-        gtk_widget_set_tooltip_text(pUpdate, i18n::tr("Update available"));
-        g_signal_connect(pUpdate, "clicked", G_CALLBACK(onUpdateClicked), &ui);
-        ui.pUpdateButton = pUpdate;
-    }
 
 }
 
@@ -398,7 +317,6 @@ void onActivate(GtkApplication *pGtkApp, gpointer data) {
     GtkWidget *pSplit = buildChrome(*pUi);
 
     App &app = *pUi->pApp;
-    app.startUpdateCheck();
 
     addPage(*pUi, Tab::Start, i18n::tr("Home"), kAssetHome, kAssetHomeLen, false, std::make_unique<HomePage>(app, pUi->installDir));
     addPage(*pUi, Tab::Sessions, i18n::tr("Sessions"), kAssetSessions, kAssetSessionsLen, false, std::make_unique<SessionsPage>(app));

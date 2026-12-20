@@ -34,8 +34,6 @@ namespace tuxblox {
 
 namespace {
 
-const char *const Channels[] = {"stable", "canary", "experimental"};
-const char *const ChannelLabels[] = {"Stable", "Canary", "Experimental"};
 
 // what settings.json stores, in the order the dropdown offers them
 const char *const Themes[] = {"system", "grey", "light"};
@@ -193,16 +191,6 @@ void SettingsPage::buildLauncher() {
               i18n::tr("Automatically close this window whenever Roblox starts"),
               &Settings::minimizeToBackground);
 
-    if (!isFlatpak()) {
-        toggleRow(card, i18n::tr("Automatic updates"), i18n::tr("Install TuxBlox updates without asking"),
-                  &Settings::autoUpdate);
-
-        std::vector<std::string> channels;
-        for (const char *pLabel : ChannelLabels) channels.push_back(i18n::tr(pLabel));
-        pChannel_ = dropdown(channels, G_CALLBACK(onChoiceChanged));
-        gtk_widget_set_size_request(pChannel_, 160, -1);
-        addRow(card, settingRow(i18n::tr("Update channel"), "", pChannel_));
-    }
 
     if (!isFlatpak()) {
         toggleRow(card, i18n::tr("Set TuxBlox as the default for Roblox protocols and files"), "",
@@ -284,19 +272,11 @@ void SettingsPage::buildDangerZone() {
               i18n::tr("Removes every installed Roblox Player and Studio. TuxBlox and your settings are kept."),
               i18n::tr("Uninstall"), "tbx-btn-danger", G_CALLBACK(onUninstallRoblox), &pUninstallRoblox_);
 
-    if (!isPackaged()) {
-        actionRow(card, i18n::tr("Uninstall TuxBlox"), "",
-                  i18n::tr("Uninstall"), "tbx-btn-uninstall-solid", G_CALLBACK(onUninstall), &pUninstall_);
-    }
 
     pWipeError_ = errorLabel();
     gtk_box_append(GTK_BOX(pGroup), pWipeError_);
     pUninstallRobloxError_ = errorLabel();
     gtk_box_append(GTK_BOX(pGroup), pUninstallRobloxError_);
-    if (!isPackaged()) {
-        pUninstallError_ = errorLabel();
-        gtk_box_append(GTK_BOX(pGroup), pUninstallError_);
-    }
 }
 
 // GtkWidget *SettingsPage::buildUnsavedBar() {
@@ -347,8 +327,6 @@ void SettingsPage::onChoiceChanged(GObject *pControl, GParamSpec *, gpointer dat
     } else if (pWidget == pSelf->pLanguage_ && selected < pSelf->languageTags_.size()) {
         pSelf->pending_.language = pSelf->languageTags_[selected];
         languageMoved = pSelf->pending_.language != pSelf->app_.snapshot().settings.language;
-    } else if (pWidget == pSelf->pChannel_ && selected < G_N_ELEMENTS(Channels)) {
-        pSelf->pending_.channel = Channels[selected];
     } else if (pWidget == pSelf->pGpu_ && selected <= pSelf->gpus_.size()) {
         pSelf->pending_.gpu = selected == 0 ? "" : pSelf->gpus_[selected - 1].pciAddress;
     }
@@ -379,7 +357,6 @@ void SettingsPage::commit() {
     for (const auto &toggle : toggles_) updated.*(toggle->pField) = pending_.*(toggle->pField);
     updated.theme = pending_.theme;
     updated.language = pending_.language;
-    updated.channel = pending_.channel;
     updated.gpu = pending_.gpu;
     updated.envVars = pending_.envVars;
     pending_ = updated;
@@ -395,7 +372,6 @@ void SettingsPage::commit() {
     // const bool changed[] = {
         // pending_.theme != saved.theme,
         // pending_.language != saved.language,
-        // pending_.channel != saved.channel,
         // pending_.gpu != saved.gpu,
         // pending_.envVars != saved.envVars,
     // };
@@ -487,13 +463,6 @@ void SettingsPage::onClearCache(GtkButton *pButton, gpointer data) {
                        i18n::tr("Clear cache"), [pApp] { pApp->requestClearClientCache(); });
 }
 
-void SettingsPage::onUninstall(GtkButton *pButton, gpointer data) {
-    App *pApp = &static_cast<SettingsPage *>(data)->app_;
-    confirmDestructive(GTK_WIDGET(pButton), i18n::tr("Uninstall TuxBlox?"),
-                       i18n::tr("Removes the virtual drive, the shortcuts and TuxBlox itself."),
-                       i18n::tr("Uninstall"), [pApp] { pApp->requestUninstall(); });
-}
-
 void SettingsPage::seed(const Settings &settings) {
     seeding_ = true;
     pending_ = settings;
@@ -503,11 +472,6 @@ void SettingsPage::seed(const Settings &settings) {
     }
     for (size_t i = 0; i < languageTags_.size(); ++i) {
         if (settings.language == languageTags_[i]) gtk_drop_down_set_selected(GTK_DROP_DOWN(pLanguage_), i);
-    }
-    if (!isFlatpak()) {
-        for (size_t i = 0; i < G_N_ELEMENTS(Channels); ++i) {
-            if (settings.channel == Channels[i]) gtk_drop_down_set_selected(GTK_DROP_DOWN(pChannel_), i);
-        }
     }
     guint gpuIndex = 0;
     for (size_t i = 0; i < gpus_.size(); ++i) {
@@ -551,11 +515,6 @@ void SettingsPage::update(const AppSnapshot &snap) {
                                                                       : i18n::tr("Uninstall"));
     showError(pUninstallRobloxError_, snap.uninstallRoblox.errorMessage);
 
-    if (!isPackaged()) {
-        gtk_widget_set_sensitive(GTK_WIDGET(pUninstall_), !snap.uninstall.inProgress);
-        setButtonLabel(pUninstall_, snap.uninstall.inProgress ? i18n::tr("Uninstalling…") : i18n::tr("Uninstall"));
-        showError(pUninstallError_, snap.uninstall.errorMessage);
-    }
 
     if (terminateAwaited_ && !snap.terminate.inProgress && snap.terminate.signalled >= 0) {
         terminateAwaited_ = false;

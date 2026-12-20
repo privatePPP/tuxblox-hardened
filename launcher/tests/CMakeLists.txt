@@ -74,17 +74,8 @@ add_executable(test_install_identity test_install_identity.cpp)
 target_link_libraries(test_install_identity PRIVATE launcher_core)
 add_test(NAME install_identity COMMAND test_install_identity)
 
-add_executable(test_update_decision test_update_decision.cpp)
-target_link_libraries(test_update_decision PRIVATE launcher_core)
-add_test(NAME update_decision COMMAND test_update_decision)
 
-add_executable(test_update_changes test_update_changes.cpp)
-target_link_libraries(test_update_changes PRIVATE launcher_core)
-add_test(NAME update_changes COMMAND test_update_changes)
 
-add_executable(test_updater test_updater.cpp)
-target_link_libraries(test_updater PRIVATE launcher_core)
-add_test(NAME updater COMMAND test_updater)
 
 add_executable(test_settings test_settings.cpp)
 target_link_libraries(test_settings PRIVATE launcher_core)
@@ -151,9 +142,6 @@ add_executable(test_flag_table test_flag_table.cpp)
 target_link_libraries(test_flag_table PRIVATE launcher_core)
 add_test(NAME flag_table COMMAND test_flag_table)
 
-add_executable(test_roblox_config test_roblox_config.cpp)
-target_link_libraries(test_roblox_config PRIVATE launcher_core)
-add_test(NAME roblox_config COMMAND test_roblox_config)
 
 add_executable(test_roblox_deploy test_roblox_deploy.cpp)
 target_link_libraries(test_roblox_deploy PRIVATE launcher_core)

@@ -38,9 +38,7 @@
 #include "manifest.h"
 #include "prefix_session.h"
 #include "roblox_deploy.h"
-#include "roblox_config.h"
 #include "tar_extract.h"
-#include "update_decision.h"
 #include <algorithm>
 #include <chrono>
 #include <condition_variable>
@@ -60,24 +58,11 @@ namespace tuxblox {
 
 namespace fs = std::filesystem;
 
-namespace {
-#ifdef TUXBLOX_TEST_SETUP_URL
-const char* setupBaseUrl() {
-    const char* override = std::getenv("TUXBLOX_SETUP_URL");
-    return (override && *override) ? override : releasesBaseUrl().c_str();
-}
-#else
-const char* setupBaseUrl() { return releasesBaseUrl().c_str(); }
-#endif
-
-} // namespace
-
 App::App(std::string installDir, std::string launcherExePath)
     : installDir_(std::move(installDir)),
       launcherExePath_(std::move(launcherExePath)) {
     snapshot_.settings = loadSettings(installDir_);
     snapshot_.versions = loadInstalledVersions(installDir_);
-    applyEnvVars(snapshot_.settings);
 
     if (isInsideDistrobox() && !std::filesystem::exists("/dev/dri")) {
         snapshot_.containerWarning =
@@ -92,8 +77,6 @@ App::App(std::string installDir, std::string launcherExePath)
 }
 
 App::~App() {
-    updateCancel_.store(true);
-    uninstallCancel_.store(true);
     versionInstallCancel_.store(true);
     sessionPollStop_.store(true);
     if (clientCacheThread_.joinable()) clientCacheThread_.join();
@@ -102,47 +85,13 @@ App::~App() {
     if (stopPlayerThread_.joinable()) stopPlayerThread_.join();
     if (stopStudioThread_.joinable()) stopStudioThread_.join();
     if (terminateThread_.joinable()) terminateThread_.join();
-    if (updateThread_.joinable()) updateThread_.join();
-    if (updateApplyThread_.joinable()) updateApplyThread_.join();
-    if (uninstallThread_.joinable()) uninstallThread_.join();
     if (wipePrefixThread_.joinable()) wipePrefixThread_.join();
     if (uninstallRobloxThread_.joinable()) uninstallRobloxThread_.join();
     if (versionInstallThread_.joinable()) versionInstallThread_.join();
 }
 
-void App::startUpdateCheck() {
-    if (updateThread_.joinable()) return; // already started -- safe to call once
-    updateThread_ = std::thread(&App::updateCheckThreadMain, this);
-}
-
-bool App::waitForUpdateCheck(std::chrono::milliseconds timeout) {
-    const auto deadline = std::chrono::steady_clock::now() + timeout;
-    while (true) {
-        if (needsInstallerHandoff_.load()) return true;
-        {
-            std::lock_guard<std::mutex> lock(mutex_);
-            const UpdatePhase phase = snapshot_.update.phase;
-            if (phase == UpdatePhase::UpToDate || phase == UpdatePhase::Error) return true;
-        }
-        if (std::chrono::steady_clock::now() >= deadline) return false;
-        std::this_thread::sleep_for(std::chrono::milliseconds(20));
-    }
-}
-
-bool App::needsInstallerHandoff() const {
-    return needsInstallerHandoff_.load();
-}
-
-bool App::needsUninstallHandoff() const {
-    return needsUninstallHandoff_.load();
-}
-
 bool App::shouldQuit() const {
     return shouldQuit_.load();
-}
-
-std::string App::installerHandoffPath() const {
-    return installerHandoffPath_;
 }
 
 LaunchFollowUp launchFollowUp(bool minimizeToBackground, bool startedFromTheWindow) {
@@ -253,61 +202,6 @@ void App::terminateThreadMain() {
         snapshot_.sessions = sessionsLeft;
     }
     terminateBusy_.store(false);
-}
-
-void App::requestUninstall() {
-    if (uninstallThread_.joinable()) return; // already in progress -- ignore repeat clicks
-    {
-        std::lock_guard<std::mutex> lock(mutex_);
-        snapshot_.uninstall.inProgress = true;
-        snapshot_.uninstall.errorMessage.clear();
-    }
-    uninstallThread_ = std::thread(&App::uninstallThreadMain, this);
-}
-
-void App::uninstallThreadMain() {
-    std::string channel;
-    {
-        std::lock_guard<std::mutex> lock(mutex_);
-        channel = snapshot_.settings.channel;
-    }
-
-    auto fail = [&](const std::string& message) {
-        std::lock_guard<std::mutex> lock(mutex_);
-        snapshot_.uninstall.inProgress = false;
-        snapshot_.uninstall.errorMessage = message;
-    };
-
-    std::optional<std::string> latestRelease;
-    try {
-        latestRelease = fetchLatestRelease(setupBaseUrl(), channel, &uninstallCancel_);
-    } catch (const std::exception& e) {
-        fail(i18n::trf("Couldn't reach tuxblox.net to prepare the uninstaller: {0}", {e.what()}));
-        return;
-    }
-    if (!latestRelease.has_value()) {
-        fail(i18n::tr("No published release found for the current channel -- can't fetch an uninstaller."));
-        return;
-    }
-
-    ReleaseFile release;
-    try {
-        release = parseReleaseFile(fetchManifestJson(
-            releaseFileUrl(setupBaseUrl(), channel, *latestRelease), &uninstallCancel_));
-    } catch (const std::exception& e) {
-        fail(i18n::trf("Couldn't fetch the release: {0}", {e.what()}));
-        return;
-    }
-
-    EnsureInstallerResult ensured =
-        ensureInstallerBinary(release, setupBaseUrl(), installDir_, &uninstallCancel_, nullptr);
-    if (!ensured.ok) {
-        fail(ensured.errorMessage.empty() ? i18n::tr("Failed to prepare the uninstaller.") : ensured.errorMessage);
-        return;
-    }
-
-    installerHandoffPath_ = ensured.installerPath; // see its declaration comment on write-before-flag ordering
-    needsUninstallHandoff_.store(true);
 }
 
 void App::requestClientCacheSize() {
@@ -694,192 +588,8 @@ AppSnapshot App::snapshot() const {
 
 void App::updateSettings(Settings settings) {
     saveSettings(installDir_, settings);
-    bool envChanged;
-    {
-        std::lock_guard<std::mutex> lock(mutex_);
-        envChanged = snapshot_.settings.envVars != settings.envVars;
-        snapshot_.settings = settings;
-    }
-    if (envChanged) {
-        applyEnvVars(settings);
-    }
-}
-
-void App::requestUpdateNow() {
-    {
-        std::lock_guard<std::mutex> lock(mutex_);
-        if (!snapshot_.updateAvailableVersion.has_value()) return;
-    }
-    if (updateApplyStarted_.exchange(true)) return; // already fetching -- ignore repeat clicks
-    if (updateApplyThread_.joinable()) updateApplyThread_.join();
-    updateApplyThread_ = std::thread(&App::updateApplyThreadMain, this);
-}
-
-void App::updateApplyThreadMain() {
-    ReleaseFile release;
-    std::string releaseJson;
-    {
-        std::lock_guard<std::mutex> lock(mutex_);
-        release = pendingRelease_;
-        releaseJson = pendingReleaseJson_;
-    }
-    if (!prepareInstallerHandoff(release, releaseJson)) {
-        updateApplyStarted_.store(false);
-        return;
-    }
-    needsInstallerHandoff_.store(true);
-}
-
-std::string App::releaseHandoffPath() const {
     std::lock_guard<std::mutex> lock(mutex_);
-    return releaseHandoffPath_;
-}
-
-bool App::prepareInstallerHandoff(const ReleaseFile& release, const std::string& releaseJson) {
-    EnsureInstallerResult ensured = ensureInstallerBinary(release, setupBaseUrl(), installDir_, &updateCancel_,
-        [this](UpdateProgress p) {
-            std::lock_guard<std::mutex> lock(mutex_);
-            snapshot_.update = p;
-        });
-    if (!ensured.ok) return false;
-
-    const std::string problem = writeReleaseHandoff(installDir_, releaseJson);
-    if (!problem.empty()) {
-        std::lock_guard<std::mutex> lock(mutex_);
-        snapshot_.update = {UpdatePhase::Error, 0.0,
-                            i18n::trf("Could not prepare the update: {0}.", {problem})};
-        return false;
-    }
-    const std::string handoff = installDir_ + "/.release-incoming.json";
-    {
-        std::lock_guard<std::mutex> lock(mutex_);
-        releaseHandoffPath_ = handoff;
-    }
-
-    installerHandoffPath_ = ensured.installerPath; // see its declaration comment on write-before-flag ordering
-    return true;
-}
-
-void App::dismissUpdateNotification() {
-    std::lock_guard<std::mutex> lock(mutex_);
-    snapshot_.updateAvailableVersion.reset();
-}
-
-void App::applyEnvVars(const Settings& settings) {
-    for (const auto& kv : exportedEnvPairs(settings)) {
-        auto pos = kv.find('=');
-        setenv(kv.substr(0, pos).c_str(), kv.substr(pos + 1).c_str(), 1);
-    }
-}
-
-void App::updateCheckThreadMain() {
-    std::string channel;
-    bool autoUpdate;
-    {
-        std::lock_guard<std::mutex> lock(mutex_);
-        channel = snapshot_.settings.channel;
-        autoUpdate = snapshot_.settings.autoUpdate;
-    }
-
-    auto report = [&](UpdateProgress p) {
-        std::lock_guard<std::mutex> lock(mutex_);
-        snapshot_.update = p;
-    };
-
-    report({UpdatePhase::CheckingManifest, 0.0});
-
-    std::optional<std::string> namedRelease;
-    std::string releaseChannel = channel;
-    try {
-        namedRelease = fetchLatestRelease(setupBaseUrl(), channel, &updateCancel_);
-    } catch (const std::exception& e) {
-        report({UpdatePhase::Error, 0.0, i18n::trf("Could not check for updates: {0}", {e.what()})});
-        return;
-    }
-
-    if (launcherFlags().followPromotedBuild) {
-        for (const std::string& above : channelsAbove(channel)) {
-            std::optional<std::string> promoted;
-            try {
-                promoted = fetchLatestRelease(setupBaseUrl(), above, &updateCancel_);
-            } catch (const std::exception&) {
-                continue;
-            }
-            if (!promoted.has_value()) continue;
-            if (namedRelease.has_value() && compareReleases(*promoted, *namedRelease) <= 0) continue;
-            namedRelease = promoted;
-            releaseChannel = above;
-        }
-        if (releaseChannel != channel) {
-            fprintf(stderr, "TuxBlox: %s is published on %s and is ahead of %s, so this install "
-                            "is taking it; the channel it follows is still %s\n",
-                    namedRelease->c_str(), releaseChannel.c_str(), channel.c_str(), channel.c_str());
-        }
-    }
-    if (!namedRelease.has_value()) {
-        report({UpdatePhase::UpToDate, 1.0});
-        return;
-    }
-
-    if (!launcherFlags().updater) {
-        fprintf(stderr, "TuxBlox: not checking for updates; tuxbloxDisableUpdater is set\n");
-        report({UpdatePhase::UpToDate, 1.0});
-        return;
-    }
-
-    auto result = runUpdateCheck(setupBaseUrl(), releaseChannel, *namedRelease,
-        [&](UpdateProgress p) { report(p); },
-        &updateCancel_, installDir_);
-    {
-        std::lock_guard<std::mutex> lock(mutex_);
-        snapshot_.internalBuild = result.internal;
-    }
-    if (result.needsHandoff) {
-        const bool bundleBehind = isFlatpak() && flatpakBundleBehind(result.release, installDir_);
-        // A Flatpak carries every component, so there is nothing for it to fetch and nothing to
-        // hand over to: it only reports that flatpak has a newer bundle.
-        if (isFlatpak() && !bundleBehind) {
-            std::lock_guard<std::mutex> lock(mutex_);
-            snapshot_.update = {UpdatePhase::UpToDate, 1.0};
-            return;
-        }
-        if (packagedForm() == PackagedForm::AppImage && (autoUpdate || result.forced)) {
-            const ReplaceAppImageResult replaced = replaceRunningAppImage(
-                result.release, setupBaseUrl(), &updateCancel_,
-                [&](UpdateProgress p) { report(p); });
-            if (replaced.ok) {
-                std::lock_guard<std::mutex> lock(mutex_);
-                snapshot_.updateAwaitingRestart = true;
-                snapshot_.update = {UpdatePhase::UpToDate, 1.0};
-                return;
-            }
-            if (!replaced.unwritable) return; // reported already, or cancelled
-            std::lock_guard<std::mutex> lock(mutex_);
-            snapshot_.updateAvailableVersion = *namedRelease;
-            snapshot_.updateChanges = result.changes;
-            snapshot_.updateNeedsExternalAction = true;
-            snapshot_.update = {UpdatePhase::UpToDate, 1.0};
-            return;
-        }
-        if (!isPackaged() && (autoUpdate || result.forced)) {
-            if (!prepareInstallerHandoff(result.release, result.releaseJson)) return;
-            needsInstallerHandoff_.store(true);
-        } else if (bundleBehind && result.release.components.count("flatpak") == 0) {
-            std::lock_guard<std::mutex> lock(mutex_);
-            snapshot_.update = {UpdatePhase::UpToDate, 1.0};
-        } else {
-            std::lock_guard<std::mutex> lock(mutex_);
-            if (!isPackaged()) {
-                pendingRelease_ = result.release;
-                pendingReleaseJson_ = result.releaseJson;
-            }
-            snapshot_.updateAvailableVersion = *namedRelease;
-            snapshot_.updateChanges = result.changes;
-            snapshot_.flatpakBundleBehindRelease = bundleBehind;
-            snapshot_.updateNeedsExternalAction = isPackaged();
-            snapshot_.update = {UpdatePhase::UpToDate, 1.0};
-        }
-    }
+    snapshot_.settings = std::move(settings);
 }
 
 void App::requestInstallVersion(LaunchTarget target, VersionSelectMode mode, const std::string& channel,
@@ -973,31 +683,6 @@ void App::versionInstallThreadMain(LaunchTarget target, VersionSelectMode mode, 
             }
             hash = parseClientVersionHash(pending);
             if (standing == PendingBuild::Newer) channelsToTry = pendingChannelsInOrder();
-        } else { // Previous
-            channel = robloxDefaultChannel();
-            channelsToTry = {channel};
-            std::string body;
-            try {
-                body = fetchText(configPreviousUrl(channel, binaryType), &versionInstallCancel_);
-            } catch (const std::exception& e) {
-                if (isNotFound(e.what())) {
-                    fail(i18n::tr("TuxBlox hasn't recorded an earlier version of this app yet. It notes "
-                                  "each new Roblox version as it is released, so this will work once "
-                                  "Roblox releases its next one."));
-                    return;
-                }
-                fail(i18n::trf("Couldn't reach TuxBlox's version list, so there is no earlier version "
-                               "to install right now: {0}", {std::string(e.what())}));
-                return;
-            }
-            const std::optional<std::string> previous = parsePreviousHash(body);
-            if (!previous.has_value()) {
-                fail(i18n::tr("TuxBlox hasn't recorded an earlier version of this app yet. It notes "
-                              "each new Roblox version as it is released, so this will work once "
-                              "Roblox releases its next one."));
-                return;
-            }
-            hash = *previous;
         }
     } catch (const std::exception& e) {
         const std::string detail = e.what();

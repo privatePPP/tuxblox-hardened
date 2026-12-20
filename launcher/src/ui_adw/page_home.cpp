@@ -107,20 +107,6 @@ HomePage::HomePage(App &app, std::string) : app_(app) {
     gtk_widget_set_margin_top(pPanel_, 15);
     gtk_box_append(GTK_BOX(pBox), pPanel_);
 
-    pUpdateStatus_ = tbxLabel("", "heading");
-    gtk_widget_set_margin_top(pUpdateStatus_, 18);
-    gtk_widget_set_visible(pUpdateStatus_, FALSE);
-    gtk_box_append(GTK_BOX(pBox), pUpdateStatus_);
-
-    pUpdateBar_ = gtk_progress_bar_new();
-    gtk_widget_set_margin_top(pUpdateBar_, 10);
-    gtk_widget_set_visible(pUpdateBar_, FALSE);
-    gtk_box_append(GTK_BOX(pBox), pUpdateBar_);
-
-    pError_ = errorLabel();
-    gtk_widget_set_margin_top(pError_, 12);
-    gtk_box_append(GTK_BOX(pBox), pError_);
-
     GtkWidget *pSpacer = gtk_box_new(GTK_ORIENTATION_VERTICAL, 0);
     gtk_widget_set_vexpand(pSpacer, TRUE);
     gtk_box_append(GTK_BOX(pBox), pSpacer);
@@ -136,11 +122,6 @@ HomePage::HomePage(App &app, std::string) : app_(app) {
         gtk_box_append(GTK_BOX(pStrip), tbxLabel("\xC2\xB7", "tbx-footer"));
         gtk_box_append(GTK_BOX(pStrip), tbxLabel(identity.channel, "tbx-footer"));
     }
-    pUpdateStateSep_ = tbxLabel("\xC2\xB7", "tbx-footer");
-    gtk_box_append(GTK_BOX(pStrip), pUpdateStateSep_);
-    GtkWidget *pState = tbxLabel("", "tbx-footer");
-    pUpdateState_ = GTK_LABEL(pState);
-    gtk_box_append(GTK_BOX(pStrip), pState);
     gtk_box_append(GTK_BOX(pBox), pStrip);
 
     pRoot_ = gtk_scrolled_window_new();
@@ -425,15 +406,6 @@ void HomePage::setCard(Card &card, bool installed, int sessions, bool stopping, 
                              !(cardStateNow.launchStops && stopping) && !cardStateNow.launchDisabled);
 }
 
-void HomePage::setUpdateState(const std::string &text, const std::string &styleClass) {
-    setLabelText(pUpdateState_, text);
-    gtk_widget_set_visible(pUpdateStateSep_, !text.empty());
-    if (styleClass == updateStateClass_) return;
-    if (!updateStateClass_.empty()) gtk_widget_remove_css_class(GTK_WIDGET(pUpdateState_), updateStateClass_.c_str());
-    gtk_widget_add_css_class(GTK_WIDGET(pUpdateState_), styleClass.c_str());
-    updateStateClass_ = styleClass;
-}
-
 void HomePage::update(const AppSnapshot &snap) {
     const bool playerPending = snap.launchPending && snap.launchPendingTarget == LaunchTarget::Player;
     const bool studioPending = snap.launchPending && snap.launchPendingTarget == LaunchTarget::Studio;
@@ -445,49 +417,13 @@ void HomePage::update(const AppSnapshot &snap) {
     setCard(studio_, !snap.versions.studio.activeHash.empty(), snap.sessions.studio, snap.stoppingStudio,
             studioPending);
 
-    const bool applying = snap.update.phase == UpdatePhase::PreparingUpdater;
-    gtk_widget_set_visible(pInstallBox_, installing && !applying);
+    gtk_widget_set_visible(pInstallBox_, installing);
     if (installing) {
         gtk_progress_bar_set_fraction(GTK_PROGRESS_BAR(pInstallBar_), snap.versionInstall.fraction);
         setLabelText(pInstallLabel_, i18n::tr("Downloading the Roblox client"));
     }
-    showError(pInstallError_, applying ? "" : snap.versionInstall.errorMessage);
-    gtk_widget_set_visible(pUpdateStatus_, applying);
-    gtk_widget_set_visible(pUpdateBar_, applying);
-    gtk_widget_set_visible(pCards_, !applying);
-    gtk_widget_set_visible(GTK_WIDGET(pTitle_), applying);
-
-    if (!applying) {
-        setPanel(snap);
-    } else {
-        gtk_widget_set_visible(pPanel_, FALSE);
-    }
-
-    if (applying) {
-        setLabelText(pTitle_, i18n::tr("Updating TuxBlox"));
-        setLabelText(GTK_LABEL(pUpdateStatus_), i18n::tr("Preparing updater"));
-        gtk_progress_bar_set_fraction(GTK_PROGRESS_BAR(pUpdateBar_), snap.update.fraction);
-        setUpdateState(i18n::tr("Updating"), "tbx-amber-text");
-        showError(pError_, "");
-        return;
-    }
-
-    if (snap.update.phase == UpdatePhase::Error) {
-        showError(pError_, snap.update.errorMessage);
-        setUpdateState(i18n::tr("Update check failed"), "tbx-crashed");
-        return;
-    }
-
-    showError(pError_, "");
-    const bool checking = snap.update.phase == UpdatePhase::Idle ||
-                          snap.update.phase == UpdatePhase::CheckingManifest;
-    if (checking) {
-        setUpdateState(i18n::tr("Checking…"), "tbx-footer");
-    } else if (snap.updateAvailableVersion) {
-        setUpdateState(isFlatpak() ? i18n::tr("Update available") : "", "tbx-amber-text");
-    } else {
-        setUpdateState(i18n::tr("Up to date"), "tbx-running");
-    }
+    showError(pInstallError_, snap.versionInstall.errorMessage);
+    setPanel(snap);
 }
 
 } // namespace tuxblox

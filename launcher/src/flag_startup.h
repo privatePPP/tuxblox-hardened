@@ -32,8 +32,6 @@ void initLauncherFlags(const std::string& installDir);
 // this is also the one list of what the launcher actually lets a flag decide.
 struct LauncherFlags {
     bool robloxNextVersion = false;   // tuxbloxEnableRobloxNextVersionDownload
-    bool updater = true;              // tuxbloxDisableUpdater, which only this machine may set
-    bool followPromotedBuild = false; // tuxbloxEnableChannelToUpperChannelUpgradeOnBuildPromotion
     bool translateWindowsShortcuts = true; // tuxbloxTranslateWindowsShortcuts
     // How many of the Roblox installer's downloads run at once. 1 when the flag that
     // enables them is off, so the switch is "parallel or not" and the number is "how much".

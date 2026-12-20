@@ -54,7 +54,6 @@ private:
     void setCard(Card &card, bool installed, int sessions, bool stopping, bool launchPending);
     GtkWidget *buildPanel();
     void setPanel(const AppSnapshot &snap);
-    void setUpdateState(const std::string &text, const std::string &styleClass);
     static void onLaunchClicked(GtkButton *pButton, gpointer data);
     static void onShowClicked(GtkButton *pButton, gpointer data);
     static void onStopRowClicked(GtkButton *pButton, gpointer data);
@@ -72,16 +71,10 @@ private:
     GtkSizeGroup *pStatWidths_ = nullptr;
     std::vector<PanelRow> panelRows_;
     std::vector<int> sessionShape_;
-    GtkWidget *pUpdateStatus_ = nullptr;
-    GtkWidget *pUpdateBar_ = nullptr;
     GtkWidget *pInstallBox_ = nullptr;
     GtkWidget *pInstallBar_ = nullptr;
     GtkLabel *pInstallLabel_ = nullptr;
     GtkWidget *pInstallError_ = nullptr;
-    GtkWidget *pError_ = nullptr;
-    GtkLabel *pUpdateState_ = nullptr;
-    GtkWidget *pUpdateStateSep_ = nullptr;
-    std::string updateStateClass_;
     Card player_{LaunchTarget::Player};
     Card studio_{LaunchTarget::Studio};
 };

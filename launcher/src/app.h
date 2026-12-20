@@ -25,7 +25,6 @@
 #include "prefix_session.h"
 #include "session_list.h"
 #include "settings.h"
-#include "updater.h"
 #include "versions_manifest.h"
 
 namespace tuxblox {
@@ -36,7 +35,7 @@ enum class LaunchFollowUp { CloseWindow, ShowSessions };
 
 LaunchFollowUp launchFollowUp(bool minimizeToBackground, bool startedFromTheWindow);
 
-enum class VersionSelectMode { Latest, Previous, Next, ManualHash };
+enum class VersionSelectMode { Latest, Next, ManualHash };
 
 enum class VersionInstallPhase { Idle, ResolvingVersion, DownloadingManifest, DownloadingPackages, Extracting, Done, Error };
 
@@ -47,12 +46,6 @@ struct VersionInstallProgress {
     LaunchTarget target = LaunchTarget::Player; // which app this progress belongs to
 };
 
-struct UninstallProgress {
-    bool inProgress = false;
-    std::string errorMessage; // non-empty iff the last attempt failed
-};
-
-// same shape as UninstallProgress, for the Wipe Prefix button.
 struct WipePrefixProgress {
     bool inProgress = false;
     std::string errorMessage;
@@ -69,20 +62,12 @@ struct UninstallRobloxProgress {
 };
 
 struct AppSnapshot {
-    UpdateProgress update;
-    UninstallProgress uninstall;
     WipePrefixProgress wipePrefix;
     UninstallRobloxProgress uninstallRoblox;
     TerminateProgress terminate;
     Tab activeTab = Tab::Start;
     Settings settings;
     std::string containerWarning;
-    std::optional<std::string> updateAvailableVersion;
-    bool internalBuild = false;
-    std::vector<ComponentChange> updateChanges;
-    bool flatpakBundleBehindRelease = false;
-    bool updateAwaitingRestart = false;
-    bool updateNeedsExternalAction = false;
 
     std::optional<unsigned long long> clientCacheBytes;
     std::string clientCacheError;
@@ -105,14 +90,9 @@ public:
 
     const std::string& installDir() const { return installDir_; }
 
-    void startUpdateCheck();
 
-    bool waitForUpdateCheck(std::chrono::milliseconds timeout);
 
-    bool needsInstallerHandoff() const;
-    std::string installerHandoffPath() const;
 
-    std::string releaseHandoffPath() const;
 
     void setActiveTab(Tab tab);
     void showSession(int pid);
@@ -121,8 +101,6 @@ public:
     void requestLaunch(LaunchTarget target);
     bool shouldQuit() const;
 
-    void requestUninstall();
-    bool needsUninstallHandoff() const;
 
     // measured off the census, which cannot afford it.
     void requestClientCacheSize();
@@ -145,20 +123,14 @@ public:
 
     void updateSettings(Settings settings);
 
-    void requestUpdateNow();
 
 
-    void dismissUpdateNotification();
 
     void requestInstallVersion(LaunchTarget target, VersionSelectMode mode, const std::string& channel,
                                 const std::string& manualHash = "");
     void requestDeleteVersion(LaunchTarget target, const std::string& hash);
 
 private:
-    void updateCheckThreadMain();
-    void updateApplyThreadMain();
-    bool prepareInstallerHandoff(const ReleaseFile& release, const std::string& releaseJson);
-    void uninstallThreadMain();
     void wipePrefixThreadMain();
     void uninstallRobloxThreadMain();
     void recordEndedSessions(const std::vector<Session>& previous,
@@ -171,23 +143,13 @@ private:
     void terminateThreadMain();
     void versionInstallThreadMain(LaunchTarget target, VersionSelectMode mode, std::string channel,
                                    std::string manualHash);
-    void applyEnvVars(const Settings& settings);
 
     std::string installDir_;
     std::string launcherExePath_;
 
     mutable std::mutex mutex_;
     AppSnapshot snapshot_;
-    std::atomic<bool> needsInstallerHandoff_{false};
-    std::atomic<bool> needsUninstallHandoff_{false};
     std::atomic<bool> shouldQuit_{false};
-    std::string installerHandoffPath_;
-    std::string releaseHandoffPath_;
-    ReleaseFile pendingRelease_;
-    std::string pendingReleaseJson_;
-    std::atomic<bool> updateApplyStarted_{false};
-    std::atomic<bool> updateCancel_{false};
-    std::atomic<bool> uninstallCancel_{false};
     std::atomic<bool> versionInstallCancel_{false};
     std::atomic<bool> sessionPollStop_{false};
     std::atomic<bool> stopOneBusy_{false};
@@ -208,9 +170,6 @@ private:
     std::thread stopPlayerThread_;
     std::thread stopStudioThread_;
     std::thread terminateThread_;
-    std::thread updateThread_;
-    std::thread updateApplyThread_;
-    std::thread uninstallThread_;
     std::thread versionInstallThread_;
     std::thread wipePrefixThread_;
     std::thread uninstallRobloxThread_;

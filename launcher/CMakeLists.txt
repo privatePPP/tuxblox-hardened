@@ -158,13 +158,10 @@ add_library(launcher_core STATIC
     src/app.cpp
     src/about_versions.cpp
     src/install_identity.cpp
-    src/update_decision.cpp
-    src/update_changes.cpp
     src/bloxstrap_rpc.cpp
     src/player_presence.cpp
     ${TUXBLOX_SHARED_FLAGS}/FlagManager.cpp
     src/flag_startup.cpp
-    src/roblox_config.cpp
     src/roblox_http.cpp
     src/roblox_place_info.cpp
     src/studio_presence.cpp
@@ -181,7 +178,6 @@ add_library(launcher_core STATIC
     src/mac_client.cpp
     src/mac_signature.cpp
     src/process_launcher.cpp
-    src/updater.cpp
     src/headless_launch.cpp
     src/desktop_integration.cpp
     src/desktop_notify.cpp

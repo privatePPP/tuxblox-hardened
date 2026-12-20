@@ -284,59 +284,9 @@ int main(int argc, char** argv) {
 
     App app(dir, exePath);
 
-    if (app.snapshot().settings.autoUpdate) {
-        app.startUpdateCheck();
-        app.waitForUpdateCheck(std::chrono::seconds(5));
-    }
-
-    int windowStatus = 0;
-    if (!app.needsInstallerHandoff()) {
-        writeDesktopEntries(exePath);
-
-        useBundledEnvironment(interfaceStackRoot());
-        windowStatus = runLauncherWindow(app, exePath, dir);
-        restoreBundledEnvironment();
-    }
-    if (windowStatus != 0 && !app.needsInstallerHandoff() && !app.needsUninstallHandoff()) return windowStatus;
-
-    if (app.needsUninstallHandoff()) {
-        std::string installerPath = app.installerHandoffPath();
-        std::string dir = installDir();
-        char* installerArgv[] = {
-            const_cast<char*>(installerPath.c_str()),
-            const_cast<char*>("--uninstall"),
-            const_cast<char*>("--dir"),
-            const_cast<char*>(dir.c_str()),
-            allowRoot() ? const_cast<char*>("--allow-root") : nullptr,
-            nullptr
-        };
-        execv(installerPath.c_str(), installerArgv);
-        fprintf(stderr, "TuxBlox: uninstaller ready but failed to launch it at %s\n", installerPath.c_str());
-        return 1;
-    }
-
-    if (app.needsInstallerHandoff()) {
-        std::string installerPath = app.installerHandoffPath();
-        std::string channel = app.snapshot().settings.channel;
-        std::string dir = installDir();
-        std::string releaseFile = app.releaseHandoffPath();
-        std::vector<char*> installerArgv = {
-            const_cast<char*>(installerPath.c_str()),
-            const_cast<char*>("--channel"),
-            const_cast<char*>(channel.c_str()),
-            const_cast<char*>("--dir"),
-            const_cast<char*>(dir.c_str()),
-        };
-        if (!releaseFile.empty()) {
-            installerArgv.push_back(const_cast<char*>("--release-file"));
-            installerArgv.push_back(const_cast<char*>(releaseFile.c_str()));
-        }
-        if (allowRoot()) installerArgv.push_back(const_cast<char*>("--allow-root"));
-        installerArgv.push_back(nullptr);
-        execv(installerPath.c_str(), installerArgv.data());
-        fprintf(stderr, "TuxBlox: update ready but failed to launch the updater at %s\n", installerPath.c_str());
-        return 1;
-    }
-
-    return 0;
+    writeDesktopEntries(exePath);
+    useBundledEnvironment(interfaceStackRoot());
+    const int windowStatus = runLauncherWindow(app, exePath, dir);
+    restoreBundledEnvironment();
+    return windowStatus;
 }

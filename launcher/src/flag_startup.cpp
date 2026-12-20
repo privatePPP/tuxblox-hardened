@@ -22,7 +22,6 @@
 #include <algorithm>
 #include <cstdlib>
 #include <cstdint>
-#include "roblox_config.h"
 #include "user_agent.h"
 #include <filesystem>
 #include <system_error>
@@ -45,9 +44,6 @@ const LauncherFlags& launcherFlags() {
     static const LauncherFlags flags = [] {
         LauncherFlags out;
         out.robloxNextVersion = flagBool("tuxbloxEnableRobloxNextVersionDownload");
-        out.updater = !flagBool("tuxbloxDisableUpdater");
-        out.followPromotedBuild =
-            flagBool("tuxbloxEnableChannelToUpperChannelUpgradeOnBuildPromotion");
         out.translateWindowsShortcuts = flagBool("tuxbloxTranslateWindowsShortcuts");
         if (flagBool("tuxbloxEnableParallelWorkersForRobloxInstaller")) {
             const int64_t asked = flagInt("tuxbloxRobloxInstallerParallelWorkers");
