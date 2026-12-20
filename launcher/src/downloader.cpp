@@ -77,6 +77,10 @@ DownloadOutcome downloadFile(const std::string& url,
     char errBuf[CURL_ERROR_SIZE] = {0};
 
     curl_easy_setopt(curl, CURLOPT_URL, url.c_str());
+    curl_easy_setopt(curl, CURLOPT_PROTOCOLS_STR, "https");
+    curl_easy_setopt(curl, CURLOPT_REDIR_PROTOCOLS_STR, "https");
+    curl_easy_setopt(curl, CURLOPT_SSL_VERIFYPEER, 1L);
+    curl_easy_setopt(curl, CURLOPT_SSL_VERIFYHOST, 2L);
     applyFlaggedHttpVersion(curl, url);
     tuxblox::applyCaBundle(curl);
     curl_easy_setopt(curl, CURLOPT_USERAGENT, userAgent().c_str());

@@ -47,6 +47,10 @@ std::string httpGet(const std::string& url, long timeoutSeconds) {
 
     std::string body;
     curl_easy_setopt(pCurl, CURLOPT_URL, url.c_str());
+    curl_easy_setopt(pCurl, CURLOPT_PROTOCOLS_STR, "https");
+    curl_easy_setopt(pCurl, CURLOPT_REDIR_PROTOCOLS_STR, "https");
+    curl_easy_setopt(pCurl, CURLOPT_SSL_VERIFYPEER, 1L);
+    curl_easy_setopt(pCurl, CURLOPT_SSL_VERIFYHOST, 2L);
     applyFlaggedHttpVersion(pCurl, url);
     curl_easy_setopt(pCurl, CURLOPT_USERAGENT, userAgent().c_str());
     curl_easy_setopt(pCurl, CURLOPT_WRITEFUNCTION, writeToString);
