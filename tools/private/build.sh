@@ -25,7 +25,8 @@ case "${1:-}" in
             printf '%s\n' 'Commit the source and configuration before building a release candidate.' >&2
             exit 1
         fi
-        git submodule update --init --recursive --jobs "${JOBS:-4}" -- shared
+        git submodule update --init --jobs "${JOBS:-4}" -- shared
+        git submodule update --init --recursive --jobs "${JOBS:-4}" -- shared/ui
         export TUXBLOX_DONT_INCREMENT_BUILD=1
         make shared-state launcher studio-mcp compat
         ;;
