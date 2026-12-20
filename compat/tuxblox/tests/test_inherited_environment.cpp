@@ -10,6 +10,8 @@ int main() {
     assert(inheritSessionVariable("XAUTHORITY"));
     assert(inheritSessionVariable("DBUS_SESSION_BUS_ADDRESS"));
     assert(inheritSessionVariable("__NV_PRIME_RENDER_OFFLOAD"));
+    assert(inheritSessionVariable("__VK_LAYER_NV_optimus"));
+    assert(inheritSessionVariable("__GLX_VENDOR_LIBRARY_NAME"));
     assert(inheritSessionVariable("DXVK_HUD"));
     assert(inheritSessionVariable("TUXBLOX_WEBVIEW_GPU"));
     assert(!inheritSessionVariable("OPENAI_API_KEY"));
