@@ -20,19 +20,19 @@
 #include "i18n.h"
 #include "install_paths.h"
 #include "prefix_session.h"
-#include "presence_loop.h"
 #include "process_launcher.h"
 #include "process_name.h"
 #include "roblox_autoupdate.h"
 #include "roblox_log_capture.h"
 #include "settings.h"
-#include "server_region.h"
 #include "ui_adw/message_box.h"
 #include "fastflag_file.h"
 #include "versions_manifest.h"
 #include "desktop_integration.h"
 #include "wine_shortcut_export.h"
+#include <chrono>
 #include <ctime>
+#include <thread>
 #include <optional>
 #include <vector>
 
@@ -67,14 +67,9 @@ int runWatchAndLaunch(const std::string& installDir, LaunchTarget target, const 
     }
 
     const bool player = target == LaunchTarget::Player;
-    runPresenceLoop(installDir, target, settings, launchStart,
-                    [&] {
-                        return launcher.pollIsRunning(target) ||
-                               !macClientPids(installDir, target).empty();
-                    },
-                    makeServerRegionWatcher(serverRegionNotifyEnabled(settings.serverRegionNotify),
-                                            presenceNotificationIcon(target)),
-                    outcome.logPath);
+    while (launcher.pollIsRunning(target) || !macClientPids(installDir, target).empty()) {
+        std::this_thread::sleep_for(std::chrono::seconds(1));
+    }
 
     auto ev = launcher.takeExitEvent(target);
 

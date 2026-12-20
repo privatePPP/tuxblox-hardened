@@ -46,7 +46,6 @@ int main() {
     const tuxblox::Settings older = tuxblox::loadSettings(dir);
     assert(older.theme == "system");
     assert(older.channel == "canary");
-    assert(older.discordRpc);
 
     // A name the launcher has no colours for falls back rather than leaving the window unstyled.
     {

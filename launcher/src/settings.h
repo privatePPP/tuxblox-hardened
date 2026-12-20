@@ -36,10 +36,6 @@ struct Settings {
     std::string channel = "stable";
     bool autoUpdate = false;
     std::string gpu;
-    bool discordRpc = false;
-    bool serverRegionNotify = false;
-    bool discordJoinButton = true;
-    bool discordGameStatus = true;
     bool webviewGpu = true;
     bool noRollback = false;
     bool virtualDesktop = false;

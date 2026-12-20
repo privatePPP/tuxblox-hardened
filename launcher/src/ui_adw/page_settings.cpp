@@ -75,7 +75,6 @@ SettingsPage::SettingsPage(App &app) : app_(app) {
 
     buildLauncher();
     buildEnvironment();
-    buildPrivacy();
     buildAdvanced();
     buildDangerZone();
 
@@ -244,52 +243,6 @@ void SettingsPage::buildEnvironment() {
     addRow(card, settingRow(i18n::tr("Environment variables"), "", pEnvironment_));
 }
 
-void SettingsPage::buildPrivacy() {
-    GtkWidget *pLinks = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 4);
-    gtk_box_append(GTK_BOX(pLinks), captionLink(i18n::tr("Privacy Policy"), "https://tuxblox.net/privacy"));
-    gtk_box_append(GTK_BOX(pLinks), tbxLabel("\xC2\xB7", "tbx-footer"));
-    gtk_box_append(GTK_BOX(pLinks), captionLink(i18n::tr("Terms of Use"), "https://tuxblox.net/terms"));
-
-    Card card;
-    section(i18n::tr("Privacy"), pLinks, card);
-
-    pDiscordChevron_ = gtk_button_new();
-    gtk_button_set_child(GTK_BUTTON(pDiscordChevron_), iconImage(kAssetChevronDown, kAssetChevronDownLen, 14));
-    gtk_widget_add_css_class(pDiscordChevron_, "tbx-chevron");
-    g_signal_connect(pDiscordChevron_, "clicked", G_CALLBACK(onDiscordExpand), this);
-
-    GtkWidget *pDiscordSwitch = gtk_switch_new();
-    GtkWidget *pRight = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 10);
-    gtk_box_append(GTK_BOX(pRight), pDiscordSwitch);
-    gtk_box_append(GTK_BOX(pRight), pDiscordChevron_);
-
-    GtkWidget *pRow = settingRow(i18n::tr("Enable Discord Rich Presence"),
-                                 i18n::tr("Show what you're playing or editing on your Discord profile"), pRight);
-    toggles_.push_back(std::make_unique<Toggle>(Toggle{this, &Settings::discordRpc, pDiscordSwitch}));
-    g_signal_connect(pDiscordSwitch, "notify::active", G_CALLBACK(onToggled), toggles_.back().get());
-    addRow(card, pRow);
-
-    Card nested;
-    nested.pBox = gtk_box_new(GTK_ORIENTATION_VERTICAL, 0);
-    gtk_widget_add_css_class(nested.pBox, "tbx-nested-row");
-    pDiscordNested_ = nested.pBox;
-    gtk_widget_set_visible(pDiscordNested_, FALSE);
-    gtk_box_append(GTK_BOX(card.pBox), tbxRowSeparator());
-    gtk_box_append(GTK_BOX(card.pBox), pDiscordNested_);
-
-    GtkWidget *pJoin = toggleRow(nested, i18n::tr("Let people join your server"), "",
-                                 &Settings::discordJoinButton);
-    gtk_widget_set_margin_start(pJoin, 16);
-    GtkWidget *pApi = toggleRow(nested, i18n::tr("Let games use the Rich Presence API"), "",
-                                &Settings::discordGameStatus);
-    gtk_widget_set_margin_start(pApi, 16);
-
-    gtk_box_append(GTK_BOX(card.pBox), tbxRowSeparator());
-    toggleRow(card, i18n::tr("Notify server location"),
-              i18n::tr("Sends a notification about the server's location whenever you join a game server or a Team Create server"),
-              &Settings::serverRegionNotify);
-}
-
 void SettingsPage::buildAdvanced() {
     Card card;
     section(i18n::tr("Advanced"), nullptr, card);
@@ -431,15 +384,6 @@ void SettingsPage::commit() {
     updated.envVars = pending_.envVars;
     pending_ = updated;
     app_.updateSettings(updated);
-}
-
-void SettingsPage::onDiscordExpand(GtkButton *, gpointer data) {
-    auto *pSelf = static_cast<SettingsPage *>(data);
-    const bool open = !gtk_widget_get_visible(pSelf->pDiscordNested_);
-    gtk_widget_set_visible(pSelf->pDiscordNested_, open);
-    gtk_button_set_child(GTK_BUTTON(pSelf->pDiscordChevron_),
-                         open ? iconImage(kAssetChevronUp, kAssetChevronUpLen, 14)
-                              : iconImage(kAssetChevronDown, kAssetChevronDownLen, 14));
 }
 
 // int SettingsPage::unsavedCount(const Settings &saved) {

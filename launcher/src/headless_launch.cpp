@@ -21,18 +21,17 @@
 #include "root_guard.h"
 #include "install_paths.h"
 #include "prefix_session.h"
-#include "presence_loop.h"
 #include "process_launcher.h"
 #include "process_name.h"
 #include "roblox_autoupdate.h"
-#include "server_region.h"
 #include "desktop_integration.h"
 #include "wine_shortcut_export.h"
 #include <cstdio>
 #include "settings.h"
 
+#include <chrono>
 #include <cstdlib>
-#include <ctime>
+#include <thread>
 #include <unistd.h>
 #include <vector>
 
@@ -51,21 +50,18 @@ int runHeadlessQuickLaunch(const std::string& installDir, LaunchTarget target, c
 
     const std::vector<std::string> extraEnv = launchEnvPairs(settings);
 
-    if (target == LaunchTarget::Player || presenceWatchWanted(settings)) {
+    if (target == LaunchTarget::Player) {
         setProcessName("tuxbloxWatcher");
 
         ProcessLauncher launcher(installDir);
-        const std::time_t launchStart = std::time(nullptr);
         const LaunchOutcome outcome = launcher.launch(target, uri, extraEnv);
         if (!outcome.ok) {
             fprintf(stderr, "TuxBlox: %s\n", outcome.errorMessage.c_str());
             return 1;
         }
-        runPresenceLoop(installDir, target, settings, launchStart,
-                        [&] { return launcher.pollIsRunning(target); },
-                        makeServerRegionWatcher(serverRegionNotifyEnabled(settings.serverRegionNotify),
-                                                presenceNotificationIcon(target)),
-                        outcome.logPath);
+        while (launcher.pollIsRunning(target)) {
+            std::this_thread::sleep_for(std::chrono::seconds(1));
+        }
         return 0;
     }
 

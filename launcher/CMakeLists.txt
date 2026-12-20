@@ -156,20 +156,16 @@ add_library(launcher_core STATIC
     ${TUXBLOX_SHARED_RELEASE}/user_agent.cpp
     ${TUXBLOX_I18N_DIR}/src/i18n.cpp
     src/app.cpp
-    src/discord_rpc.cpp
     src/about_versions.cpp
     src/install_identity.cpp
     src/update_decision.cpp
     src/update_changes.cpp
     src/bloxstrap_rpc.cpp
     src/player_presence.cpp
-    src/presence_loop.cpp
-    src/server_region.cpp
     ${TUXBLOX_SHARED_FLAGS}/FlagManager.cpp
     src/flag_startup.cpp
     src/roblox_config.cpp
     src/roblox_http.cpp
-    src/roblox_universe.cpp
     src/roblox_place_info.cpp
     src/studio_presence.cpp
     src/install_paths.cpp

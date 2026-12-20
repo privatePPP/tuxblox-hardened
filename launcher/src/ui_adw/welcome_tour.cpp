@@ -53,19 +53,6 @@ const char *swatchClassFor(const ThemeChoice &choice) {
     return systemPrefersDark() ? "theme-swatch-dark" : "theme-swatch-light";
 }
 
-struct SwitchChoice {
-    const char *pTitle;
-    const char *pSubtitle;
-    bool Settings::*pField;
-};
-
-const SwitchChoice Switches[] = {
-    {"Discord Rich Presence", "Show what you're playing or editing on your Discord profile",
-     &Settings::discordRpc},
-    {"Notify server location", "Show the region of each server you join",
-     &Settings::serverRegionNotify},
-};
-
 struct Tour {
     App *pApp = nullptr;
     GtkWindow *pWindow = nullptr;
@@ -78,15 +65,9 @@ struct Tour {
     GtkButton *pStudioButton = nullptr;
     GtkWidget *pStudioBar = nullptr;
     std::vector<GtkWidget *> pThemeTiles;
-    std::vector<AdwSwitchRow *> pSwitchRows;
     std::string appliedStudioMeta;
     guint tickId = 0;
     std::function<void(bool)> onDone;
-};
-
-struct SwitchBinding {
-    Tour *pTour = nullptr;
-    bool Settings::*pField = nullptr;
 };
 
 struct ThemeBinding {
@@ -151,13 +132,6 @@ void onThemePicked(GtkToggleButton *pButton, gpointer data) {
     auto *pBinding = static_cast<ThemeBinding *>(data);
     const std::string id = pBinding->pId;
     writeSettings(*pBinding->pTour, [&](Settings &settings) { settings.theme = id; });
-}
-
-void onSwitchToggled(AdwSwitchRow *pRow, GParamSpec *, gpointer data) {
-    auto *pBinding = static_cast<SwitchBinding *>(data);
-    const bool on = adw_switch_row_get_active(pRow);
-    bool Settings::*pField = pBinding->pField;
-    writeSettings(*pBinding->pTour, [&](Settings &settings) { settings.*pField = on; });
 }
 
 void onLinkPressed(GtkButton *pButton, gpointer) {
@@ -281,7 +255,7 @@ GtkWidget *buildWelcomePage(Tour &tour) {
     return pBox;
 }
 
-GtkWidget *buildOptionalPage(Tour &tour) {
+GtkWidget *buildOptionalPage(Tour &) {
     GtkWidget *pBox = pageBox();
 
     GtkWidget *pHeading = gtk_label_new(i18n::tr("Privacy"));
@@ -289,34 +263,8 @@ GtkWidget *buildOptionalPage(Tour &tour) {
     gtk_widget_add_css_class(pHeading, "title-2");
     gtk_box_append(GTK_BOX(pBox), pHeading);
 
-    const Settings settings = tour.pApp->snapshot().settings;
-    bool anyOn = false;
-    for (const SwitchChoice &choice : Switches) anyOn = anyOn || settings.*choice.pField;
-
-    GtkWidget *pBody = bodyLabel(anyOn ? i18n::tr("None of these is required.")
-                                       : i18n::tr("Everything here starts off."),
-                                 "dim-label");
-    gtk_widget_set_margin_top(pBody, 4);
-    gtk_widget_set_margin_bottom(pBody, 12);
-    gtk_box_append(GTK_BOX(pBox), pBody);
-
-    GtkWidget *pList = gtk_list_box_new();
-    gtk_list_box_set_selection_mode(GTK_LIST_BOX(pList), GTK_SELECTION_NONE);
-    gtk_widget_add_css_class(pList, "boxed-list");
-    for (const SwitchChoice &choice : Switches) {
-        GtkWidget *pRow = plainSwitchRow(choice.pTitle, choice.pSubtitle);
-        adw_switch_row_set_active(ADW_SWITCH_ROW(pRow), settings.*choice.pField);
-        auto *pBinding = new SwitchBinding{&tour, choice.pField};
-        g_signal_connect_data(pRow, "notify::active", G_CALLBACK(onSwitchToggled), pBinding,
-                              [](gpointer data, GClosure *) { delete static_cast<SwitchBinding *>(data); },
-                              static_cast<GConnectFlags>(0));
-        tour.pSwitchRows.push_back(ADW_SWITCH_ROW(pRow));
-        gtk_list_box_append(GTK_LIST_BOX(pList), pRow);
-    }
-    gtk_box_append(GTK_BOX(pBox), pList);
-
     const std::string policy =
-        i18n::trf("You can change these later in {0}.", {i18n::tr("Settings")}) +
+        i18n::tr("Session diagnostics are kept locally.") +
         " <a href=\"https://tuxblox.net/privacy\">" + i18n::tr("Privacy Policy") + "</a> \xC2\xB7 " +
         "<a href=\"https://tuxblox.net/terms\">" + i18n::tr("Terms of Use") + "</a>";
     GtkWidget *pPolicy = gtk_label_new(policy.c_str());

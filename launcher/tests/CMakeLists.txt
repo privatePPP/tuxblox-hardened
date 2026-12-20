@@ -192,17 +192,11 @@ add_executable(test_prefix_user test_prefix_user.cpp)
 target_link_libraries(test_prefix_user PRIVATE launcher_core)
 add_test(NAME prefix_user COMMAND test_prefix_user)
 
-add_executable(test_discord_rpc test_discord_rpc.cpp)
-target_link_libraries(test_discord_rpc PRIVATE launcher_core)
-add_test(NAME discord_rpc COMMAND test_discord_rpc)
 
 add_executable(test_studio_presence test_studio_presence.cpp)
 target_link_libraries(test_studio_presence PRIVATE launcher_core)
 add_test(NAME studio_presence COMMAND test_studio_presence)
 
-add_executable(test_settings_discord test_settings_discord.cpp)
-target_link_libraries(test_settings_discord PRIVATE launcher_core)
-add_test(NAME settings_discord COMMAND test_settings_discord)
 
 add_executable(test_settings_theme test_settings_theme.cpp)
 target_link_libraries(test_settings_theme PRIVATE launcher_core)
@@ -265,17 +259,8 @@ add_executable(test_presence_activity_json test_presence_activity_json.cpp)
 target_link_libraries(test_presence_activity_json PRIVATE launcher_core)
 add_test(NAME presence_activity_json COMMAND test_presence_activity_json)
 
-add_executable(test_server_region test_server_region.cpp)
-target_link_libraries(test_server_region PRIVATE launcher_core)
-add_test(NAME server_region COMMAND test_server_region)
 
-add_executable(test_roblox_universe test_roblox_universe.cpp)
-target_link_libraries(test_roblox_universe PRIVATE launcher_core)
-add_test(NAME roblox_universe COMMAND test_roblox_universe)
 
-add_executable(test_presence_loop test_presence_loop.cpp)
-target_link_libraries(test_presence_loop PRIVATE launcher_core)
-add_test(NAME presence_loop COMMAND test_presence_loop)
 
 add_executable(test_adw_env test_adw_env.cpp ${TUXBLOX_UI_SRC}/adw_env.cpp)
 target_include_directories(test_adw_env PRIVATE ${TUXBLOX_UI_SRC})

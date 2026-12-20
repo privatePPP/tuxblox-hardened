@@ -83,7 +83,6 @@ const LauncherFlags& launcherFlags() {
     // happens there and not under a window that is trying to draw.
     static const LauncherFlags flags = [] {
         LauncherFlags out;
-        out.geoTool = !flagBool("tuxbloxDisableGeoTool");
         out.robloxNextVersion = flagBool("tuxbloxEnableRobloxNextVersionDownload");
         out.updater = !flagBool("tuxbloxDisableUpdater");
         out.followPromotedBuild =

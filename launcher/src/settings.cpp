@@ -115,10 +115,6 @@ Settings loadSettings(const std::string& installDir) {
         settings.minimizeToBackground = j.value("minimize_to_background", false);
         settings.setDefaultHandler = j.value("set_default_handler", true);
         settings.gpu = j.value("gpu", std::string(""));
-        settings.discordRpc = j.value("discord_rpc", false);
-        settings.serverRegionNotify = j.value("server_region_notify", false);
-        settings.discordJoinButton = j.value("discord_join_button", true);
-        settings.discordGameStatus = j.value("discord_game_status", true);
         const std::string theme = migrateTheme(j.value("theme", std::string("system")));
         settings.theme = isKnownTheme(theme) ? theme : "system";
         settings.language = i18n::normalizeLanguageSetting(
@@ -156,10 +152,6 @@ void saveSettings(const std::string& installDir, const Settings& settings) {
         j["minimize_to_background"] = settings.minimizeToBackground;
         j["set_default_handler"] = settings.setDefaultHandler;
         j["gpu"] = settings.gpu;
-        j["discord_rpc"] = settings.discordRpc;
-        j["server_region_notify"] = settings.serverRegionNotify;
-        j["discord_join_button"] = settings.discordJoinButton;
-        j["discord_game_status"] = settings.discordGameStatus;
         j["theme"] = settings.theme;
         j["language"] = settings.language;
         j["welcome_seen"] = settings.welcomeSeen;

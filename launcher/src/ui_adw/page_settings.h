@@ -58,7 +58,6 @@ private:
 
     void buildLauncher();
     void buildEnvironment();
-    void buildPrivacy();
     void buildAdvanced();
     void buildDangerZone();
 
@@ -71,7 +70,6 @@ private:
     static void onChoiceChanged(GObject *pControl, GParamSpec *, gpointer data);
     static void onEnvironmentChanged(GtkEditable *, gpointer data);
     static gboolean onEnvironmentSettled(gpointer data);
-    static void onDiscordExpand(GtkButton *pButton, gpointer data);
     // static void onSave(GtkButton *, gpointer data);
     // static void onCancel(GtkButton *, gpointer data);
     static void onRegistryEditor(GtkButton *pButton, gpointer data);
@@ -96,8 +94,6 @@ private:
     GtkWidget *pChannel_ = nullptr;
     GtkWidget *pGpu_ = nullptr;
     GtkWidget *pEnvironment_ = nullptr;
-    GtkWidget *pDiscordNested_ = nullptr;
-    GtkWidget *pDiscordChevron_ = nullptr;
     guint envTimer_ = 0;
 
     GtkLabel *pCacheSize_ = nullptr;
