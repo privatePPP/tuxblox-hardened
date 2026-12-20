@@ -15,18 +15,10 @@
 // along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 #pragma once
-#include <string>
 #include "FlagManager.h"
 
 namespace tuxblox {
 
-// Loads the flags for a layer run. The launcher passes TUXBLOX_FLAGS_CHANNEL and
-// TUXBLOX_FLAGS_RELEASED in the child environment, because the layer knows nothing of
-// its own context beyond the prefix it was given.
-//
-// Neither variable set is the ordinary state of a layer run started by hand -- `main run
-// something.exe` out of build/ -- and it means no request. That matters here more than
-// anywhere else: this sits on the path between pressing Play and Roblox starting.
-void initLayerFlags(const std::string& installDir, FlagFetch fetch = {});
+void initLayerFlags(const std::string& installDir);
 
 } // namespace tuxblox

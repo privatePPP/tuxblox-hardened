@@ -540,7 +540,6 @@ LaunchOutcome ProcessLauncher::launch(LaunchTarget target, const std::string& ur
     const Settings launchSettings = loadSettings(installDir_);
     std::vector<std::string> env =
         launchEnvVars(installDir_, target, launchSettings.vsync, launchSettings.parallelShaderCompile);
-    for (const std::string& kv : flagEnvVars(installDir_)) env.push_back(kv);
     env.insert(env.end(), extraEnv.begin(), extraEnv.end());
     if (macClient) macClientEnv(target, installDir_, env);
 

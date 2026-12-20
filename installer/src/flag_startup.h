@@ -15,24 +15,10 @@
 // along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 #pragma once
-#include <string>
 #include "FlagManager.h"
 
 namespace tuxblox {
 
-// Loads the flags for an installer run. The channel is the one the run was told to use
-// (--channel), not whatever the install currently records: an update that is moving an
-// install to canary should read canary's flags while it does it.
-//
-// A run with no recorded release -- which is every fresh install, because resolving the
-// release is what it is about to do -- asks nobody.
-void initInstallerFlags(const std::string& installDir, const std::string& channel,
-                        FlagFetch fetch = {});
-
-// The same, against a published-or-not of the caller's choosing rather than this binary's own.
-// Exposed so the gate that decides whether anything is asked of the server can be tested, which it
-// otherwise could not be: the real answer is compiled into whichever binary is asking.
-void initInstallerFlagsFor(const std::string& installDir, const std::string& channel,
-                           bool published, FlagFetch fetch = {});
+void initInstallerFlags(const std::string& installDir);
 
 } // namespace tuxblox

@@ -21,37 +21,7 @@
 
 namespace tuxblox {
 
-// Which channel's flags this install asks for. The channel the user follows wins:
-// switching channel switches everything else in the launcher, so somebody who moved to
-// canary and has not updated yet should see canary's flags now rather than after the
-// update.
-//
-// `settingsPresent` is load-bearing and not a convenience: loadSettings() defaults the
-// channel to "stable", so a missing settings.json is indistinguishable from one that
-// chose stable. Without it a fresh canary install -- which has no settings yet, and may
-// never have one, since settings are only written when something is changed -- would
-// silently read stable's flags. `stamped` is what this binary was published on, which is
-// the only thing a fresh install can be asked.
-std::string flagChannelFor(const Settings& settings, bool settingsPresent,
-                           const std::string& stamped);
-
-// True when installDir holds a settings.json at all.
-bool settingsFilePresent(const std::string& installDir);
-
-// What the layer needs to read its own flags, for the child environment. Kept out of
-// launchEnvVars(), which studio-mcp compiles too and which must stay curl-free: a layer
-// started by studio-mcp simply gets neither variable and asks nobody.
-std::vector<std::string> flagEnvVars(const std::string& installDir);
-
-// The same, against a stamped channel of the caller's choosing rather than this binary's own.
-// Exposed so the gate that decides whether the layer may reach the network can be tested, which it
-// otherwise could not be: the real answer is compiled into whichever binary is asking.
-std::vector<std::string> flagEnvVarsFor(const std::string& installDir,
-                                         const std::string& stampedChannel);
-
-// Loads the flags for this install. Reads settings and the recorded release itself, so
-// the caller has one line rather than four. An install with no recorded release -- every
-// local run out of build/ -- makes no request.
+// Initialises process-local flags from the installation directory.
 void initLauncherFlags(const std::string& installDir);
 
 // Every flag the launcher honours, in the sense the code wants rather than the sense the

@@ -217,7 +217,7 @@ int main(int argc, char** argv) {
 
     setUserAgent(UserAgentProduct::Installer, reportedVersion(kTuxBloxVersion), options.channel);
 
-    initInstallerFlags(options.dir.empty() ? installDir() : options.dir, options.channel);
+    initInstallerFlags(options.dir.empty() ? installDir() : options.dir);
     App app(options.channel, releaseSourceFor(options), options.dir);
 
     if (options.headless) {

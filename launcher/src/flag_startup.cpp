@@ -31,10 +31,6 @@ namespace tuxblox {
 
 namespace {
 
-// Long enough for a slow connection, short enough that nobody notices it failing. The
-// program has a perfectly good answer without it.
-constexpr int kFlagFetchSeconds = 5;
-
 // What the Roblox installer ran with before the number was a flag, and a ceiling that is
 // about saturating a connection rather than a machine: past this it is more sockets, not
 // more speed, and Roblox's CDN sees a burst it has no reason to welcome.
@@ -42,41 +38,6 @@ constexpr int kDefaultInstallerWorkers = 4;
 constexpr int kMaxInstallerWorkers = 16;
 
 } // namespace
-
-bool settingsFilePresent(const std::string& installDir) {
-    std::error_code ignored;
-    return std::filesystem::exists(installDir + "/settings.json", ignored);
-}
-
-std::string flagChannelFor(const Settings& settings, bool settingsPresent,
-                           const std::string& stamped) {
-    // A Flatpak's branch is its channel, and it has no setting that could disagree.
-    if (isFlatpak()) {
-        const char* baked = std::getenv("TUXBLOX_PACKAGED_CHANNEL");
-        if (baked && baked[0] != '\0') return baked;
-    }
-    if (settingsPresent && !settings.channel.empty()) return settings.channel;
-    if (!stamped.empty()) return stamped;
-    if (!settings.channel.empty()) return settings.channel;
-    return "stable";
-}
-
-std::vector<std::string> flagEnvVarsFor(const std::string& installDir,
-                                         const std::string& stampedChannel) {
-    std::vector<std::string> env = {
-        "TUXBLOX_FLAGS_CHANNEL=" + flagChannelFor(loadSettings(installDir),
-                                                   settingsFilePresent(installDir), stampedChannel),
-    };
-    // Only for a binary that was published, which is what keeps a local build out of the build
-    // folder from reaching the network on the launch path: it has a release baked in, but staging
-    // is the only thing that can write a channel.
-    if (!stampedChannel.empty()) env.push_back("TUXBLOX_FLAGS_RELEASED=1");
-    return env;
-}
-
-std::vector<std::string> flagEnvVars(const std::string& installDir) {
-    return flagEnvVarsFor(installDir, releaseChannel());
-}
 
 const LauncherFlags& launcherFlags() {
     // Sealed on the first call, which initLauncherFlags() makes deliberately so the wait
@@ -104,10 +65,7 @@ const LauncherFlags& launcherFlags() {
 }
 
 void initLauncherFlags(const std::string& installDir) {
-    const Settings settings = loadSettings(installDir);
-    initFlags(installDir, flagChannelFor(settings, settingsFilePresent(installDir), releaseChannel()),
-              !releaseChannel().empty(),
-              kFlagFetchSeconds, {}, configBaseUrl(), userAgent());
+    initFlags(installDir);
 }
 
 } // namespace tuxblox

@@ -73,7 +73,6 @@ int runHeadlessQuickLaunch(const std::string& installDir, LaunchTarget target, c
     }
 
     std::vector<std::string> launchEnv = launchEnvVars(installDir, target, settings.vsync, settings.parallelShaderCompile);
-    for (const std::string& kv : flagEnvVars(installDir)) launchEnv.push_back(kv);
     for (const std::string& kv : extraEnv) launchEnv.push_back(kv);
     clearInheritedQtEnvironment();
     for (const auto& kv : launchEnv) {
