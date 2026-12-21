@@ -366,11 +366,12 @@ int runMain(int argc, char *argv[]) {
         }
 
         prefix.setup(session);
+    }
 
-        const std::string account = tuxblox::prefixAccountName(prefixDir, tuxblox::accountName());
-        for (std::string& entry : target) {
-            entry = tuxblox::retargetAfterAccountRename(entry, prefixDir, account);
-        }
+    // Whichever session owns the drive does the rename, so one started beside it needs this just as much.
+    const std::string account = tuxblox::prefixAccountName(prefixDir, tuxblox::accountName());
+    for (std::string& entry : target) {
+        entry = tuxblox::retargetAfterAccountRename(entry, prefixDir, account);
     }
 
     session.applyDllOverrides();
