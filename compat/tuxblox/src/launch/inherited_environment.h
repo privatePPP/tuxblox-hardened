@@ -32,4 +32,19 @@ inline bool inheritSessionVariable(std::string_view name) {
     return false;
 }
 
+// A proxy URL can carry credentials or name a private host, so only a plain one on this computer passes.
+inline bool inheritLocalProxy(std::string_view name, std::string_view value) {
+    if (name == "no_proxy" || name == "NO_PROXY") return true;
+    if (name != "http_proxy" && name != "https_proxy" &&
+        name != "HTTP_PROXY" && name != "HTTPS_PROXY") return false;
+    for (const std::string_view host : {"http://127.0.0.1:", "http://localhost:"}) {
+        if (value.compare(0, host.size(), host) != 0) continue;
+        std::string_view port = value.substr(host.size());
+        if (!port.empty() && port.back() == '/') port.remove_suffix(1);
+        return !port.empty() && port.size() <= 5 &&
+               port.find_first_not_of("0123456789") == std::string_view::npos;
+    }
+    return false;
+}
+
 } // namespace tuxblox

@@ -21,4 +21,13 @@ int main() {
     assert(!inheritSessionVariable("SSH_AUTH_SOCK"));
     assert(!inheritSessionVariable("SSLKEYLOGFILE"));
     assert(!inheritSessionVariable("HTTP_PROXY"));
+    using tuxblox::inheritLocalProxy;
+    assert(inheritLocalProxy("https_proxy", "http://127.0.0.1:8880"));
+    assert(inheritLocalProxy("HTTP_PROXY", "http://localhost:8880/"));
+    assert(inheritLocalProxy("no_proxy", "localhost,127.0.0.1"));
+    assert(!inheritLocalProxy("https_proxy", "http://name:secret@127.0.0.1:8880"));
+    assert(!inheritLocalProxy("https_proxy", "http://127.0.0.1:8880@proxy.example:80"));
+    assert(!inheritLocalProxy("https_proxy", "http://proxy.example:80"));
+    assert(!inheritLocalProxy("https_proxy", "http://127.0.0.1:"));
+    assert(!inheritLocalProxy("GH_TOKEN", "http://127.0.0.1:8880"));
 }

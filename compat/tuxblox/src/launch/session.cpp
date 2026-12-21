@@ -133,8 +133,9 @@ Session::Session(Proton& protonDist, fs::path prefix)
         const size_t equals = entry.find('=');
         if (equals == std::string::npos) continue;
         const std::string name = entry.substr(0, equals);
-        if (inheritSessionVariable(name)) {
-            env[name] = entry.substr(equals + 1);
+        const std::string value = entry.substr(equals + 1);
+        if (inheritSessionVariable(name) || inheritLocalProxy(name, value)) {
+            env[name] = value;
         }
     }
 
