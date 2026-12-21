@@ -139,6 +139,15 @@ Session::Session(Proton& protonDist, fs::path prefix)
         }
     }
 
+    // Wine hides host variables from Windows programs, so Studio only sees a proxy named here.
+    if (env.count("https_proxy") || env.count("HTTPS_PROXY")) {
+        std::string& keep = env["TUXBLOX_ENV_KEEP"];
+        if (keep != "*") {
+            keep += keep.empty() ? "" : ",";
+            keep += "http_proxy,https_proxy,no_proxy,HTTP_PROXY,HTTPS_PROXY,NO_PROXY";
+        }
+    }
+
     // winebth.sys crashes winedevice.exe, and Roblox has no use for Bluetooth.
     dllOverrides["winebth.sys"] = "d";
     dllOverrides["opencl"] = "n,d";

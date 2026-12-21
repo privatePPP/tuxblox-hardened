@@ -139,6 +139,24 @@ static void on_click_take_focus(GtkGestureClick *gesture, int n_press, double x,
     geometry_focus((struct native_webview *)user_data);
 }
 
+/* The bundled GLib has no module that reads the proxy variables, so WebKit would connect directly
+ * while Studio beside it used the proxy. The entry point only lets a loopback address through. */
+static void apply_environment_proxy(WebKitNetworkSession *session)
+{
+    const char *proxy = getenv("https_proxy"), *skip = getenv("no_proxy");
+    WebKitNetworkProxySettings *settings;
+    char **hosts;
+
+    if (!proxy || !*proxy) proxy = getenv("HTTPS_PROXY");
+    if (!proxy || !*proxy) return;
+    if (!skip) skip = getenv("NO_PROXY");
+    hosts = g_strsplit(skip ? skip : "", ",", -1);
+    settings = webkit_network_proxy_settings_new(proxy, (const char *const *)hosts);
+    webkit_network_session_set_proxy_settings(session, WEBKIT_NETWORK_PROXY_MODE_CUSTOM, settings);
+    webkit_network_proxy_settings_free(settings);
+    g_strfreev(hosts);
+}
+
 static gboolean on_close_request(GtkWindow *window, void *user_data)
 {
     return TRUE; /* GDK_EVENT_STOP -- stop GTK4's own default handler,
@@ -821,6 +839,7 @@ struct native_webview *webview_create(int is_message_only)
     g_signal_connect_data(nv->window, "close-request", (GCallback)on_close_request,
                            NULL, NULL, 0);
     nv->view = WEBKIT_WEB_VIEW(webkit_web_view_new());
+    apply_environment_proxy(webkit_web_view_get_network_session(nv->view));
     /* A page that calls window.close() -- which is what the close button on Roblox's own pages does --
      * makes WebKit raise this. Nobody listened before, so the host program was never told and left its
      * panel open forever with nothing drawing in it. */
