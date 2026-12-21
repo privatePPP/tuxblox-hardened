@@ -1090,7 +1090,7 @@ define prepare_layer
 	    find $$s \( -name 'stamp-vti' -o -name 'version.texi' \) -exec touch {} +; \
 	    find $$s -name '*.info' -exec touch {} +; \
 	done
-	cd $(PROTON) && $(ROOT)/compat/configure.sh --enable-ccache
+	cd $(PROTON) && $(ROOT)/compat/configure.sh --enable-ccache --container-engine=podman
 	cd $(PROTON) && make -j$(JOBS) TUXBLOX_COMPAT_VERSION=$(COMPAT_VERSION) all-source
 	@# the submodules pin what known_good.json names, so update_glslang_sources.py never runs
 	@set -e; for d in spirv-tools spirv-headers googletest; do \
