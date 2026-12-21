@@ -366,6 +366,8 @@ int runMain(int argc, char *argv[]) {
         }
 
         prefix.setup(session);
+    } else {
+        prefix.joinSetup(session);
     }
 
     // Whichever session owns the drive does the rename, so one started beside it needs this just as much.

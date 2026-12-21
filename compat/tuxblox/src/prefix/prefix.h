@@ -40,6 +40,10 @@ public:
     // and adds the DLL overrides they need.
     void setup(Session& session);
 
+    // For a session that found another one in the drive: waits for a setup in progress, and does
+    // the setup itself when two sessions started together and each left it to the other.
+    void joinSetup(Session& session);
+
     // What a removeTrackedFiles() pass is for.
     enum class Removal {
         // Everything this launcher put in the prefix goes, registry included.

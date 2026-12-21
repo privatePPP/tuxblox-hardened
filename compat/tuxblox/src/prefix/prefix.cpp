@@ -1004,6 +1004,11 @@ void Prefix::syncHostTheme() {
     }
 }
 
+void Prefix::joinSetup(Session& session) {
+    FileLock::Guard held(prefixLock);
+    if (readVersion() != prefixVersion) setup(session);
+}
+
 void Prefix::setup(Session& session) {
     FileLock::Guard held(prefixLock);
 
