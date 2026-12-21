@@ -301,7 +301,15 @@ static bool anotherInstallOwnsEntries(const std::string& launcherExePath) {
 }
 
 std::string launcherCommandPath(const std::string& launcherExePath) {
-    if (packagedForm() != PackagedForm::AppImage) return launcherExePath;
+    if (packagedForm() != PackagedForm::AppImage) {
+        // An executable launch-wrapper beside the launcher starts it instead, so every entry
+        // written here keeps whatever setup the wrapper does, such as a local proxy.
+        if (launcherExePath.empty()) return launcherExePath;
+        const std::string wrapper = (fs::path(launcherExePath).parent_path() / "launch-wrapper").string();
+        std::error_code error;
+        if (fs::is_regular_file(wrapper, error) && access(wrapper.c_str(), X_OK) == 0) return wrapper;
+        return launcherExePath;
+    }
     const char* image = std::getenv("APPIMAGE");
     return image != nullptr && image[0] != '\0' ? std::string(image) : launcherExePath;
 }

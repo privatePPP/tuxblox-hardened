@@ -15,6 +15,8 @@
 // along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 #include "desktop_integration.h"
+#include <fstream>
+#include <filesystem>
 #include <cstdlib>
 #include <algorithm>
 #include <cassert>
@@ -41,6 +43,24 @@ int main(int argc, char** argv) {
         assert(launcherCommandPath(mount) == mount);
         printf("  an AppImage names its own image file\n");
         return 0;
+    }
+
+    // An executable launch-wrapper beside the launcher is what entries name; anything else is not.
+    {
+        namespace fs = std::filesystem;
+        char pattern[] = "/tmp/tuxblox-wrapper-XXXXXX";
+        const fs::path dir = mkdtemp(pattern);
+        const std::string launcher = (dir / "TuxBloxLauncher").string();
+        const fs::path wrapper = dir / "launch-wrapper";
+        assert(launcherCommandPath(launcher) == launcher);
+        std::ofstream(wrapper) << "#!/bin/sh\n";
+        fs::permissions(wrapper, fs::perms::owner_read | fs::perms::owner_write);
+        assert(launcherCommandPath(launcher) == launcher);
+        fs::permissions(wrapper, fs::perms::owner_all);
+        assert(launcherCommandPath(launcher) == wrapper.string());
+        assert(launcherCommandPath("").empty());
+        fs::remove_all(dir);
+        printf("  an install with a launch-wrapper names the wrapper\n");
     }
 
     // The setting says whether TuxBlox asks at all, so whoever holds the type does not decide it.
