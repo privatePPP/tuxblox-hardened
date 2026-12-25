@@ -151,7 +151,7 @@ void onDownloadStudio(GtkButton *, gpointer data) {
 GtkWidget *buildWelcomePage(Tour &tour) {
     GtkWidget *pBox = pageBox();
 
-    GtkWidget *pHeading = gtk_label_new("Welcome to TuxBlox");
+    GtkWidget *pHeading = gtk_label_new("Welcome to TuxBlox Hardened");
     gtk_label_set_xalign(GTK_LABEL(pHeading), 0.0f);
     gtk_widget_add_css_class(pHeading, "title-2");
 
@@ -160,7 +160,7 @@ GtkWidget *buildWelcomePage(Tour &tour) {
     gtk_widget_set_valign(pText, GTK_ALIGN_CENTER);
     gtk_box_append(GTK_BOX(pText), pHeading);
     gtk_box_append(GTK_BOX(pText),
-                   bodyLabel("TuxBlox is an open-source launcher and compatibility layer for Roblox.", "dim-label"));
+                   bodyLabel("This is an unofficial fork, independent of the TuxBlox team.", "dim-label"));
 
     GtkWidget *pHeader = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 15);
     gtk_box_append(GTK_BOX(pHeader), tourLogo(54));
@@ -265,8 +265,7 @@ GtkWidget *buildOptionalPage(Tour &) {
 
     const std::string policy =
         std::string(i18n::tr("Session diagnostics are kept locally.")) +
-        " <a href=\"https://tuxblox.net/privacy\">" + i18n::tr("Privacy Policy") + "</a> \xC2\xB7 " +
-        "<a href=\"https://tuxblox.net/terms\">" + i18n::tr("Terms of Use") + "</a>";
+        " <a href=\"https://github.com/privatePPP/tuxblox-hardened#privacy\">Fork privacy notes</a>";
     GtkWidget *pPolicy = gtk_label_new(policy.c_str());
     gtk_label_set_use_markup(GTK_LABEL(pPolicy), TRUE);
     gtk_label_set_xalign(GTK_LABEL(pPolicy), 0.0f);
@@ -467,7 +466,7 @@ void presentWelcomeTour(App &app, GtkApplication *pGtkApp, std::function<void(bo
 
     GtkWidget *pTourWindow = adw_application_window_new(pGtkApp);
     pTour->pWindow = GTK_WINDOW(pTourWindow);
-    gtk_window_set_title(pTour->pWindow, "Welcome to TuxBlox");
+    gtk_window_set_title(pTour->pWindow, "Welcome to TuxBlox Hardened");
     gtk_window_set_default_size(pTour->pWindow, 620, -1);
     gtk_window_set_resizable(pTour->pWindow, FALSE);
     adw_application_window_set_content(ADW_APPLICATION_WINDOW(pTourWindow), pView);

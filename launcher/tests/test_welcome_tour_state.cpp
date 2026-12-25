@@ -43,14 +43,13 @@ int main() {
     // Skip lands on the last page rather than closing, so the links are always reached.
     assert(tourSkipTarget() == tourPageCount() - 1);
 
-    // The six links the About page carries, in its order.
+    // Keep upstream attribution separate from this build's own links.
     {
-        const std::vector<TourLink> &links = tourLinks();
-        assert(links.size() == 6);
-        assert(std::strcmp(links[0].pLabel, "Website") == 0);
-        assert(std::strcmp(links[0].pUrl, "https://tuxblox.net") == 0);
-        assert(std::strcmp(links[5].pLabel, "Terms of Use") == 0);
-        assert(std::strcmp(links[5].pUrl, "https://tuxblox.net/terms") == 0);
+        const auto &links = tourLinks();
+        assert(links.size() == 4);
+        assert(std::strcmp(links[0].pUrl, "https://github.com/privatePPP/tuxblox-hardened/releases") == 0);
+        assert(std::strcmp(links[3].pLabel, "Upstream TuxBlox") == 0);
+        assert(std::strcmp(links[3].pUrl, "https://github.com/tuxblox/tuxblox") == 0);
     }
 
     std::printf("welcome_tour_state: all tests passed\n");

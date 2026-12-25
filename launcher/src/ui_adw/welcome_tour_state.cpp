@@ -57,12 +57,10 @@ int tourSkipTarget() {
 const std::vector<TourLink>& tourLinks() {
     // Copied from page_about.cpp's Links[] so the two cannot drift apart.
     static const std::vector<TourLink> links = {
-        {"Website", "https://tuxblox.net"},
-        {"Documentation", "https://tuxblox.net/docs"},
-        {"GitHub", "https://tuxblox.net/github"},
-        {"Discord", "https://tuxblox.net/discord"},
-        {"Privacy Policy", "https://tuxblox.net/privacy"},
-        {"Terms of Use", "https://tuxblox.net/terms"},
+        {"Fork releases", "https://github.com/privatePPP/tuxblox-hardened/releases"},
+        {"Fork documentation", "https://github.com/privatePPP/tuxblox-hardened#readme"},
+        {"Fork source code", "https://github.com/privatePPP/tuxblox-hardened"},
+        {"Upstream TuxBlox", "https://github.com/tuxblox/tuxblox"},
     };
     return links;
 }

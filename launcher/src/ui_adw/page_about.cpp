@@ -17,13 +17,10 @@
 #include "page_about.h"
 #include "about_versions.h"
 #include "adw_look.h"
-#include "asset_discord.h"
 #include "asset_docs.h"
 #include "asset_github.h"
-#include "asset_globe.h"
 #include "asset_info.h"
 #include "asset_play.h"
-#include "asset_privacy.h"
 #include "asset_scale.h"
 #include "i18n.h"
 #include "install_identity.h"
@@ -111,7 +108,7 @@ GtkWidget *AboutPage::buildHeader() {
     }
     GtkWidget *pNames = gtk_box_new(GTK_ORIENTATION_VERTICAL, 4);
     gtk_widget_set_valign(pNames, GTK_ALIGN_CENTER);
-    gtk_box_append(GTK_BOX(pNames), tbxLabel("TuxBlox", "tbx-about-name"));
+    gtk_box_append(GTK_BOX(pNames), tbxLabel("TuxBlox Hardened", "tbx-about-name"));
     gtk_box_append(GTK_BOX(pNames), pVersionLine);
 
     GtkWidget *pTitleRow = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 16);
@@ -119,8 +116,8 @@ GtkWidget *AboutPage::buildHeader() {
     gtk_box_append(GTK_BOX(pTitleRow), pNames);
 
     GtkWidget *pBlurb =
-        tbxLabel(i18n::tr("A lightweight, open-source launcher and compatibility layer that runs the "
-                          "official Roblox clients on Linux. TuxBlox is licensed under GPL 3.0."),
+        tbxLabel("Unofficial fork of TuxBlox for Roblox Studio on Linux. "
+                 "This project is independent of the TuxBlox team and is not endorsed by them.",
                  "tbx-row-subtitle");
     gtk_label_set_wrap(GTK_LABEL(pBlurb), TRUE);
     gtk_label_set_xalign(GTK_LABEL(pBlurb), 0.0f);
@@ -134,13 +131,10 @@ GtkWidget *AboutPage::buildHeader() {
 
 GtkWidget *AboutPage::buildLinks() {
     const Link Links[] = {
-        {i18n::tr("Website"), "https://tuxblox.net", kAssetGlobe, kAssetGlobeLen},
-        {i18n::tr("Documentation"), "https://tuxblox.net/docs", kAssetDocs, kAssetDocsLen},
-        {i18n::tr("Source code"), "https://tuxblox.net/github", kAssetGithub, kAssetGithubLen},
-        {i18n::tr("Report a bug"), "https://github.com/cherrypath0/tuxblox/issues", kAssetInfo, kAssetInfoLen},
-        {i18n::tr("Privacy Policy"), "https://tuxblox.net/privacy", kAssetPrivacy, kAssetPrivacyLen},
-        {i18n::tr("Terms of Use"), "https://tuxblox.net/terms", kAssetScale, kAssetScaleLen},
-        {"Discord", "https://tuxblox.net/discord", kAssetDiscord, kAssetDiscordLen},
+        {"Fork releases", "https://github.com/privatePPP/tuxblox-hardened/releases", kAssetPlay, kAssetPlayLen},
+        {"Fork documentation", "https://github.com/privatePPP/tuxblox-hardened#readme", kAssetDocs, kAssetDocsLen},
+        {"Fork source code", "https://github.com/privatePPP/tuxblox-hardened", kAssetGithub, kAssetGithubLen},
+        {"Upstream TuxBlox", "https://github.com/tuxblox/tuxblox", kAssetInfo, kAssetInfoLen},
     };
 
     GtkWidget *pGrid = gtk_grid_new();

@@ -373,7 +373,7 @@ void writeDesktopEntries(const std::string& launcherExePath) {
             f <<
                 "[Desktop Entry]\n"
                 "Type=Application\n"
-                "Name=TuxBlox\n"
+                "Name=TuxBlox Hardened\n"
                 "Comment=Roblox on Linux\n"
                 "GenericName=Roblox Client\n"
                 "Keywords=Roblox;Player;Studio;Game;Wine;\n"
@@ -386,7 +386,7 @@ void writeDesktopEntries(const std::string& launcherExePath) {
                 "\n"
                 "[Desktop Action Documentation]\n"
                 "Name=Documentation\n"
-                "Exec=xdg-open https://tuxblox.net/docs\n";
+                "Exec=xdg-open https://github.com/privatePPP/tuxblox-hardened#readme\n";
         }
 
         // URL-scheme handler entries (not shown in app grids).
