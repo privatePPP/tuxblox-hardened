@@ -133,7 +133,7 @@ pid=""
 window=""
 for _ in $(seq 1 30); do
     pid="$(pgrep -u tester -f "^$root/TuxBloxLauncher" | head -n 1 || true)"
-    window="$(xwininfo -root -tree 2>/dev/null | grep -E '"Welcome to TuxBlox".*[0-9]+x[0-9]+\+' | head -n 1 | awk '{print $1}' || true)"
+    window="$(xwininfo -root -tree 2>/dev/null | grep -E '"Welcome to TuxBlox Hardened".*[0-9]+x[0-9]+\+' | head -n 1 | awk '{print $1}' || true)"
     if [[ -n "$pid" && -n "$window" ]]; then break; fi
     sleep 1
 done
@@ -214,4 +214,4 @@ pkill -u tester -f "^$root/TuxBloxLauncher" || true
 printf 'SMOKE OK\n'
 INNER
 
-podman run --rm --init -v "$BinaryPath:/TuxBloxLauncher:ro" -v "$StackPath:/ui-stack.tar.zst:ro" -v "$ModulePath:/libtuxbloxui.so:ro" "$Image" bash -c "$InnerScript"
+podman run --http-proxy=false --rm --init -v "$BinaryPath:/TuxBloxLauncher:ro" -v "$StackPath:/ui-stack.tar.zst:ro" -v "$ModulePath:/libtuxbloxui.so:ro" "$Image" bash -c "$InnerScript"
