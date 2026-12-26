@@ -5,6 +5,8 @@
 
 TuxBlox Hardened runs Roblox Studio on Linux. It builds on [TuxBlox](https://github.com/tuxblox/tuxblox) at [upstream commit 0932fda09](https://github.com/tuxblox/tuxblox/commit/0932fda09840c12b5dd8757c3b5e8a209a88022c).
 
+Privacy is important, but never guaranteed. Check for yourself. This is our best effort.
+
 ## Download the prebuilt version
 
 **[Download TuxBlox Hardened for Linux x86-64](https://github.com/privatePPP/tuxblox-hardened/releases/latest)** to skip the hours-long Wine and WebKitGTK build. The release includes the launcher, compatibility layer and Studio MCP gateway. Studio itself comes from Roblox on first install.
