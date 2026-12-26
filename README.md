@@ -37,11 +37,11 @@ The upstream installer downloads the upstream version. For fork updates, check [
 
 The fork keeps the official Roblox client and its signature checks. Studio, plugins, and connected MCP clients can still use the network and access local data. Raw logs may contain sensitive information. Use the [local diagnostics tool](tools/private/diagnostics.py) to extract application names and exit codes.
 
-### A personal note on upstream crash reporting
+### Privacy disclosures in upstream TuxBlox
 
-When I read the August 8, 2026 version of the [TuxBlox privacy policy](https://tuxblox.net/privacy), I understood crash reporting to be enabled unless I turned it off. In the [launcher code I reviewed](https://github.com/tuxblox/tuxblox/blob/0932fda09840c12b5dd8757c3b5e8a209a88022c/launcher/src/settings.h#L36), the setting actually defaults to **off**.
+The August 8, 2026 [TuxBlox privacy policy](https://tuxblox.net/privacy) indicates that only crash reporting contacts TuxBlox servers. The upstream [FAQ](https://tuxblox.net/docs/getting-started/faq) also describes a startup update check. The launcher can request [configuration settings](https://github.com/tuxblox/tuxblox/blob/0932fda09840c12b5dd8757c3b5e8a209a88022c/shared/flags/FlagManager.cpp#L318) from TuxBlox and, when [server-region lookup](https://github.com/tuxblox/tuxblox/blob/0932fda09840c12b5dd8757c3b5e8a209a88022c/launcher/src/server_region.cpp#L93-L98) is enabled, send TuxBlox the Roblox game server’s IP address.
 
-I also noticed that the [crash report code](https://github.com/tuxblox/tuxblox/blob/0932fda09840c12b5dd8757c3b5e8a209a88022c/launcher/src/crash_report.cpp#L189-L193) can include environment variables from launcher settings and Roblox FastFlags. I didn’t see those details listed explicitly in the policy. I’d find it helpful to know what a report can contain before deciding whether to share one.
+The policy’s list of crash report fields also appears incomplete. Reports can include [launcher-configured environment variables and Roblox FastFlags](https://github.com/tuxblox/tuxblox/blob/0932fda09840c12b5dd8757c3b5e8a209a88022c/launcher/src/crash_report.cpp#L189-L193), alongside [log excerpts](https://github.com/tuxblox/tuxblox/blob/0932fda09840c12b5dd8757c3b5e8a209a88022c/launcher/src/crash_report.cpp#L214-L229) that may contain a Roblox account ID or place name.
 
 These are my personal observations about the versions I read. I’m not offering a legal opinion or conducting a legal review of the privacy policy.
 
