@@ -37,6 +37,14 @@ The upstream installer downloads the upstream version. For fork updates, check [
 
 The fork keeps the official Roblox client and its signature checks. Studio, plugins, and connected MCP clients can still use the network and access local data. Raw logs may contain sensitive information. Use the [local diagnostics tool](tools/private/diagnostics.py) to extract application names and exit codes.
 
+### A personal note on upstream crash reporting
+
+When I read the August 8, 2026 version of the [TuxBlox privacy policy](https://tuxblox.net/privacy), I understood crash reporting to be enabled unless I turned it off. In the [launcher code I reviewed](https://github.com/tuxblox/tuxblox/blob/0932fda09840c12b5dd8757c3b5e8a209a88022c/launcher/src/settings.h#L36), the setting actually defaults to **off**.
+
+I also noticed that the [crash report code](https://github.com/tuxblox/tuxblox/blob/0932fda09840c12b5dd8757c3b5e8a209a88022c/launcher/src/crash_report.cpp#L189-L193) can include environment variables from launcher settings and Roblox FastFlags. I didn’t see those details listed explicitly in the policy. I’d find it helpful to know what a report can contain before deciding whether to share one.
+
+These are my personal observations about the versions I read. I’m not offering a legal opinion or conducting a legal review of the privacy policy.
+
 ## Build from source
 
 To build this fork in its own directory, use a normal user account with Git, Make, Podman, Python 3 and the [upstream build prerequisites](https://tuxblox.net/docs/development/building-from-source). The first build downloads dependencies and can take several hours.

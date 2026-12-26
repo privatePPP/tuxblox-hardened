@@ -191,8 +191,11 @@ static void log_toplevel_state(struct native_webview *nv, GdkToplevelState state
 
 static void on_toplevel_state_changed(GObject *object, GParamSpec *pspec, gpointer user_data)
 {
+    GdkToplevelState state = gdk_toplevel_get_state(GDK_TOPLEVEL(object));
+
     (void)pspec;
-    log_toplevel_state(user_data, gdk_toplevel_get_state(GDK_TOPLEVEL(object)), "changed");
+    log_toplevel_state(user_data, state, "changed");
+    geometry_refresh_key_input(user_data);
 }
 
 /* Connects a one-per-webview watch on the reparented surface's toplevel state.
@@ -206,6 +209,7 @@ static void watch_toplevel_state(struct native_webview *nv, GdkSurface *surface)
     g_object_set_data(G_OBJECT(surface), "tuxblox-state-watch", GINT_TO_POINTER(1));
 
     log_toplevel_state(nv, gdk_toplevel_get_state(GDK_TOPLEVEL(surface)), "at reparent");
+    geometry_refresh_key_input(nv);
     g_signal_connect_data(surface, "notify::state", (GCallback)on_toplevel_state_changed, nv, NULL, 0);
 }
 
@@ -312,10 +316,6 @@ static void wv2l_schedule_paint_probe(Display *display, Window xid, void *nv, in
     g_timeout_add_seconds(seconds, wv2l_paint_probe_cb, p);
 }
 
-/* Whether the page's window stands beside the program's window instead of inside it. Inside is what
- * Windows does and what the programs expect, so it is the default; TUXBLOX_WEBVIEW_REPARENT=0 stands
- * it beside instead, which is a diagnostic rather than a mode to run in -- the page is then its own
- * window, clipped by nothing and always on top of the program it belongs to. */
 static gboolean webview_float_mode(void)
 {
     static int floating = -1;
@@ -1139,6 +1139,117 @@ gboolean geometry_unreparent(struct native_webview *nv)
  * a window reparented into the program's, and until the server is told, every key keeps going to the
  * program instead -- which is why a form inside the page could not be typed into. Best-effort, like
  * every other raw X11 call here: an unmapped or already-gone window is reported and ignored. */
+gboolean geometry_unfocus(struct native_webview *nv)
+{
+    GtkNative *native;
+    GdkSurface *surface;
+    GdkDisplay *gdisplay;
+    Display *display;
+    Window self, focused;
+    int revert;
+    gboolean ok = FALSE;
+
+    if (!nv || !nv->reparented_into) return FALSE;
+
+    native = gtk_widget_get_native(nv->window);
+    surface = native ? gtk_native_get_surface(native) : NULL;
+    if (!surface || gdk_surface_is_destroyed(surface)) return FALSE;
+    g_object_ref(surface);
+
+    gdisplay = gdk_surface_get_display(surface);
+    if (!gdisplay || gdk_display_is_closed(gdisplay))
+    {
+        g_object_unref(surface);
+        return FALSE;
+    }
+    g_object_ref(gdisplay);
+
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wdeprecated-declarations"
+    display = gdk_x11_display_get_xdisplay(gdisplay);
+    self = (Window)gdk_x11_surface_get_xid(surface);
+#pragma GCC diagnostic pop
+
+    if (display && self)
+    {
+        XLockDisplay(display);
+        x11_error_seen_during_call = FALSE;
+        XGetInputFocus(display, &focused, &revert);
+        if (focused == self)
+        {
+            XSetInputFocus(display, (Window)nv->reparented_into, RevertToParent, CurrentTime);
+            XSync(display, 0);
+            ok = !x11_error_seen_during_call;
+        }
+        XUnlockDisplay(display);
+    }
+
+    g_object_unref(gdisplay);
+    g_object_unref(surface);
+    return ok;
+}
+
+void geometry_refresh_key_input(struct native_webview *nv)
+{
+    GtkNative *native;
+    GdkSurface *surface;
+    GdkDisplay *gdisplay;
+    Display *display;
+    unsigned long xid;
+    XWindowAttributes attrs;
+
+    if (!nv || !nv->window) return;
+
+    native = gtk_widget_get_native(nv->window);
+    surface = native ? gtk_native_get_surface(native) : NULL;
+    if (!surface || gdk_surface_is_destroyed(surface)) return;
+    g_object_ref(surface);
+
+    gdisplay = gdk_surface_get_display(surface);
+    if (!gdisplay || gdk_display_is_closed(gdisplay))
+    {
+        g_object_unref(surface);
+        return;
+    }
+    g_object_ref(gdisplay);
+
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wdeprecated-declarations"
+    display = gdk_x11_display_get_xdisplay(gdisplay);
+    xid = gdk_x11_surface_get_xid(surface);
+#pragma GCC diagnostic pop
+
+    if (display && xid)
+    {
+        XLockDisplay(display);
+        if (XGetWindowAttributes(display, (Window)xid, &attrs))
+        {
+            long mask = attrs.your_event_mask;
+            long before = mask;
+            Window focused = None;
+            int revert;
+            gboolean wanted;
+
+            XGetInputFocus(display, &focused, &revert);
+            wanted = (focused == (Window)xid) ? TRUE : FALSE;
+
+            if (wanted) mask |= KeyPressMask | KeyReleaseMask;
+            else mask &= ~(KeyPressMask | KeyReleaseMask);
+            if (mask != before)
+            {
+                XSelectInput(display, (Window)xid, mask);
+                XFlush(display);
+                fprintf(stderr, "webview2loader-host: key input %s for nv=%p (xid=0x%lx)\n",
+                        wanted ? "enabled" : "disabled", (void *)nv, xid);
+            }
+        }
+        XUnlockDisplay(display);
+    }
+
+    g_object_unref(gdisplay);
+    g_object_unref(surface);
+}
+
 gboolean geometry_focus(struct native_webview *nv)
 {
     GtkNative *native;

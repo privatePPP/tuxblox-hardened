@@ -46,6 +46,12 @@ private:
         bool any = false;
     };
 
+    struct EnvRow {
+        SettingsPage *pOwner = nullptr;
+        GtkWidget *pRow = nullptr;
+        GtkWidget *pEntry = nullptr;
+    };
+
     GtkWidget *buildSections();
     // GtkWidget *buildUnsavedBar();
     GtkWidget *section(const char *pCaption, GtkWidget *pTrailing, Card &card, const char *pCaptionClass = nullptr);
@@ -61,6 +67,10 @@ private:
     void buildAdvanced();
     void buildDangerZone();
 
+    void addEnvironmentRow(const std::string &pair);
+    void seedEnvironmentRows(const std::string &envVars);
+    std::string environmentText() const;
+
     void seed(const Settings &settings);
     void commit();
     // void refreshUnsaved();
@@ -70,6 +80,8 @@ private:
     static void onChoiceChanged(GObject *pControl, GParamSpec *, gpointer data);
     static void onEnvironmentChanged(GtkEditable *, gpointer data);
     static gboolean onEnvironmentSettled(gpointer data);
+    static void onEnvironmentAdd(GtkButton *pButton, gpointer data);
+    static void onEnvironmentRemove(GtkButton *pButton, gpointer data);
     // static void onSave(GtkButton *, gpointer data);
     // static void onCancel(GtkButton *, gpointer data);
     static void onRegistryEditor(GtkButton *pButton, gpointer data);
@@ -91,7 +103,9 @@ private:
     GtkWidget *pTheme_ = nullptr;
     GtkWidget *pLanguage_ = nullptr;
     GtkWidget *pGpu_ = nullptr;
+    GtkWidget *pDirectx_ = nullptr;
     GtkWidget *pEnvironment_ = nullptr;
+    std::vector<std::unique_ptr<EnvRow>> envRows_;
     guint envTimer_ = 0;
 
     GtkLabel *pCacheSize_ = nullptr;

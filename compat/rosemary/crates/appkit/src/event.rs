@@ -24,6 +24,7 @@ pub fn pump(app: Id) {
         deliver(event);
     }
     sdl3::pointer::service();
+    crate::screen::service_mouse_association();
     service_presentation();
     // General pump hooks may run guest code and are not modal-safe.
     let hooks = PUMP_HOOKS.lock().unwrap_or_else(|e| e.into_inner()).clone();
@@ -366,6 +367,7 @@ pub(crate) fn deliver_past_modal(event: sdl3::video::Event) {
             crate::window::note_moved(sdl3::video::window_from_id(window));
             crate::screen::refresh_relative_pointer(window);
             sdl3::video::invalidate_presentation_window(window, &window::sdl_windows());
+            crate::backing::present_again(sdl3::video::window_from_id(window));
             let object = object_for(window);
             if !window::fullscreen_state_pending(object)
                 && !window::redundant_fullscreen_geometry(object, None)

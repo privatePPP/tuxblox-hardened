@@ -18,6 +18,7 @@
 #include "i18n.h"
 #include "json.hpp"
 #include "system_info.h"
+#include "system_requirements.h"
 #include <cstdio>
 #include <cstdlib>
 #include <fcntl.h>
@@ -44,6 +45,10 @@ bool isKnownTheme(const std::string& theme) {
 std::string migrateTheme(const std::string& theme) {
     if (theme == "dark" || theme == "christmas") return "grey";
     return theme;
+}
+
+bool isKnownDirectxRuntime(const std::string& runtime) {
+    return runtime == "dxvk" || runtime == "wined3d";
 }
 
 bool isKnownChannel(const std::string& channel) {
@@ -119,12 +124,16 @@ Settings loadSettings(const std::string& installDir) {
         settings.minimizeToBackground = j.value("minimize_to_background", false);
         settings.setDefaultHandler = j.value("set_default_handler", true);
         settings.gpu = j.value("gpu", std::string(""));
+        const std::string directx = j.value("directx_runtime", std::string("dxvk"));
+        settings.directxRuntime = isKnownDirectxRuntime(directx) ? directx : "dxvk";
         const std::string theme = migrateTheme(j.value("theme", std::string("system")));
         settings.theme = isKnownTheme(theme) ? theme : "system";
         settings.language = i18n::normalizeLanguageSetting(
             j.value("language", std::string("system")));
         const auto welcome = j.find("welcome_seen");
         settings.welcomeSeen = welcome != j.end() && welcome->is_boolean() && welcome->get<bool>();
+        const auto last = j.find("last_version");
+        settings.lastVersion = last != j.end() && last->is_string() ? last->get<std::string>() : std::string();
 
         const auto fastFlags = j.find("fast_flags");
         if (fastFlags != j.end()) {
@@ -156,9 +165,11 @@ void saveSettings(const std::string& installDir, const Settings& settings) {
         j["minimize_to_background"] = settings.minimizeToBackground;
         j["set_default_handler"] = settings.setDefaultHandler;
         j["gpu"] = settings.gpu;
+        j["directx_runtime"] = settings.directxRuntime;
         j["theme"] = settings.theme;
         j["language"] = settings.language;
         j["welcome_seen"] = settings.welcomeSeen;
+        j["last_version"] = settings.lastVersion;
         j["fast_flags"] = {{"player", fastFlagsToJson(settings.fastFlags.player)},
                             {"studio", fastFlagsToJson(settings.fastFlags.studio)}};
 
@@ -194,6 +205,22 @@ std::vector<std::string> parseEnvPairs(const std::string& text) {
     return pairs;
 }
 
+std::string joinEnvPairs(const std::vector<std::string>& pairs) {
+    std::string text;
+    for (const std::string& pair : pairs) {
+        if (pair.empty()) continue;
+        if (!text.empty()) text += " ";
+        text += pair;
+    }
+    return text;
+}
+
+bool runsWineD3D(const Settings& settings) {
+    if (settings.directxRuntime == "wined3d") return true;
+    // DXVK needs a Vulkan 1.3 device
+    return !vulkanRunsDxvk() && !bypassesSystemRequirements();
+}
+
 std::vector<std::string> launchEnvPairs(const Settings& settings) {
     std::vector<std::string> pairs;
     if (!settings.gpu.empty()) {
@@ -214,6 +241,10 @@ std::vector<std::string> launchEnvPairs(const Settings& settings) {
         pairs.push_back("TUXBLOX_DEBUG=1");
     }
 
+    if (runsWineD3D(settings)) {
+        pairs.push_back("TUXBLOX_USE_WINED3D=1");
+    }
+
     for (auto& pair : exportedEnvPairs(settings)) {
         pairs.push_back(std::move(pair));
     }
@@ -221,7 +252,16 @@ std::vector<std::string> launchEnvPairs(const Settings& settings) {
 }
 
 std::vector<std::string> exportedEnvPairs(const Settings& settings) {
-    return parseEnvPairs(settings.envVars);
+    // Only graphics preferences may cross from settings into a child process.
+    std::vector<std::string> allowed;
+    for (const auto& pair : parseEnvPairs(settings.envVars)) {
+        const auto name = pair.substr(0, pair.find('='));
+        if (name == "DXVK_HUD" || name == "DXVK_FRAME_RATE" || name == "DRI_PRIME" ||
+            name == "vblank_mode" || name == "MESA_VK_WSI_PRESENT_MODE") {
+            allowed.push_back(pair);
+        }
+    }
+    return allowed;
 }
 
 } // namespace tuxblox

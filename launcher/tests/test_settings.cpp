@@ -18,6 +18,7 @@
 #include <algorithm>
 #include <cassert>
 #include <cstdio>
+#include <cstdlib>
 #include <filesystem>
 #include <fstream>
 #include <string>
@@ -91,11 +92,11 @@ int main() {
     // Older settings without telemetry fields keep their launch preferences.
     {
         std::ofstream out(dir + "/settings.json", std::ios::binary);
-        out << R"({"proton_env_vars": "FOO=bar"})";
+        out << R"({"proton_env_vars": "DXVK_HUD=fps"})";
         out.close();
 
         Settings s = loadSettings(dir);
-        assert(s.envVars == "FOO=bar");
+        assert(s.envVars == "DXVK_HUD=fps");
         assert(s.channel == "stable");
     }
 
@@ -106,11 +107,11 @@ int main() {
     // specifically so upgrading the launcher doesn't wipe existing settings.
     {
         std::ofstream out(dir + "/settings.json", std::ios::binary);
-        out << R"({"proton_env_vars": "FOO=bar", "global_env_vars": "BAZ=qux", "send_crash_reports": false})";
+        out << R"({"proton_env_vars": "DXVK_HUD=fps", "global_env_vars": "DXVK_FRAME_RATE=60", "send_crash_reports": false})";
         out.close();
 
         Settings s = loadSettings(dir);
-        assert(s.envVars == "FOO=bar BAZ=qux");
+        assert(s.envVars == "DXVK_HUD=fps DXVK_FRAME_RATE=60");
         assert(s.channel == "stable");
     }
 
@@ -130,11 +131,11 @@ int main() {
     // wholesale-reset just because "auto_update" is missing.
     {
         std::ofstream out(dir + "/settings.json", std::ios::binary);
-        out << R"({"proton_env_vars": "FOO=bar", "global_env_vars": "BAZ=qux", "send_crash_reports": false, "channel": "canary"})";
+        out << R"({"proton_env_vars": "DXVK_HUD=fps", "global_env_vars": "DXVK_FRAME_RATE=60", "send_crash_reports": false, "channel": "canary"})";
         out.close();
 
         Settings s = loadSettings(dir);
-        assert(s.envVars == "FOO=bar BAZ=qux");
+        assert(s.envVars == "DXVK_HUD=fps DXVK_FRAME_RATE=60");
         assert(s.channel == "canary");
         assert(s.autoUpdate == false);
     }
@@ -165,7 +166,7 @@ int main() {
     // else it holds rather than resetting to defaults.
     {
         std::ofstream out(dir + "/settings.json", std::ios::binary);
-        out << R"({"env_vars": "FOO=bar", "send_crash_reports": false, "channel": "canary", "auto_update": true})";
+        out << R"({"env_vars": "DXVK_HUD=fps", "send_crash_reports": false, "channel": "canary", "auto_update": true})";
         out.close();
 
         Settings s = loadSettings(dir);
@@ -173,7 +174,7 @@ int main() {
         // Same leniency: a file written before this switch existed reads as on,
         // rather than silently turning acceleration off on upgrade.
         assert(s.webviewGpu == true);
-        assert(s.envVars == "FOO=bar");
+        assert(s.envVars == "DXVK_HUD=fps");
         assert(s.channel == "canary");
         assert(s.autoUpdate == true);
     }
@@ -198,14 +199,14 @@ int main() {
     // so the on default cannot be expressed by staying quiet.
     {
         Settings s;
-        s.envVars = "FOO=bar BAZ=qux";
+        s.envVars = "DXVK_HUD=fps DXVK_FRAME_RATE=60";
         assert(s.gpu.empty());
 
         auto pairs = launchEnvPairs(s);
         assert(pairs.size() == 3);
         assert(pairs[0] == "TUXBLOX_WEBVIEW_GPU=1");
-        assert(pairs[1] == "FOO=bar");
-        assert(pairs[2] == "BAZ=qux");
+        assert(pairs[1] == "DXVK_HUD=fps");
+        assert(pairs[2] == "DXVK_FRAME_RATE=60");
     }
 
     // launchEnvPairs(): web-page acceleration is sent in both states, so the
@@ -232,12 +233,12 @@ int main() {
     {
         Settings s;
         s.gpu = "ffff:ff:ff.f";
-        s.envVars = "FOO=bar";
+        s.envVars = "DXVK_HUD=fps";
 
         auto pairs = launchEnvPairs(s);
         assert(pairs.size() == 2);
         assert(pairs[0] == "TUXBLOX_WEBVIEW_GPU=1");
-        assert(pairs[1] == "FOO=bar");
+        assert(pairs[1] == "DXVK_HUD=fps");
     }
 
     // launchEnvPairs(): the user's variables come last, which is what makes
@@ -251,23 +252,17 @@ int main() {
         assert(pairs.back() == "DRI_PRIME=9");
     }
 
-    // exportedEnvPairs(): the launcher sets these on its own process, so it
-    // must carry nothing but the user's own box. Everything else in
-    // launchEnvPairs() describes how Roblox should run, and the card picker
-    // in particular would move the launcher's own window onto a card that is
-    // not driving the screen. TUXBLOX_WEBVIEW_GPU stands in for the rest
-    // because it is the one entry launchEnvPairs() always emits, so this
-    // holds on a machine with any number of graphics cards.
+    // The editor contributes only approved graphics variables to new sessions.
     {
         Settings s;
-        s.envVars = "FOO=bar";
+        s.envVars = "DXVK_HUD=fps";
 
         auto launch = launchEnvPairs(s);
         assert(std::find(launch.begin(), launch.end(), "TUXBLOX_WEBVIEW_GPU=1") != launch.end());
 
         auto exported = exportedEnvPairs(s);
         assert(exported.size() == 1);
-        assert(exported[0] == "FOO=bar");
+        assert(exported[0] == "DXVK_HUD=fps");
     }
 
     // exportedEnvPairs(): an empty box exports nothing at all, so a default
@@ -286,18 +281,18 @@ int main() {
 
     // parseEnvPairs: multiple pairs, extra/repeated whitespace tolerated.
     {
-        auto pairs = parseEnvPairs("  FOO=bar   BAZ=qux  ");
+        auto pairs = parseEnvPairs("  DXVK_HUD=fps   DXVK_FRAME_RATE=60  ");
         assert(pairs.size() == 2);
-        assert(pairs[0] == "FOO=bar");
-        assert(pairs[1] == "BAZ=qux");
+        assert(pairs[0] == "DXVK_HUD=fps");
+        assert(pairs[1] == "DXVK_FRAME_RATE=60");
     }
 
     // parseEnvPairs: a token with no '=' is skipped.
     {
-        auto pairs = parseEnvPairs("FOO=bar NOTAPAIR BAZ=qux");
+        auto pairs = parseEnvPairs("DXVK_HUD=fps NOTAPAIR DXVK_FRAME_RATE=60");
         assert(pairs.size() == 2);
-        assert(pairs[0] == "FOO=bar");
-        assert(pairs[1] == "BAZ=qux");
+        assert(pairs[0] == "DXVK_HUD=fps");
+        assert(pairs[1] == "DXVK_FRAME_RATE=60");
     }
 
     fs::create_directories(dir);
@@ -321,11 +316,11 @@ int main() {
     // rather than resetting, same lenient rule as channel and auto_update.
     {
         std::ofstream out(dir + "/settings.json", std::ios::binary);
-        out << R"({"env_vars": "FOO=bar", "send_crash_reports": false, "channel": "canary"})";
+        out << R"({"env_vars": "DXVK_HUD=fps", "send_crash_reports": false, "channel": "canary"})";
         out.close();
 
         Settings s = loadSettings(dir);
-        assert(s.envVars == "FOO=bar");
+        assert(s.envVars == "DXVK_HUD=fps");
         assert(s.channel == "canary");
         assert(s.fastFlags.player.empty());
         assert(s.fastFlags.studio.empty());
@@ -335,10 +330,10 @@ int main() {
     // wrong type for the block, wrong type for an entry, and a nameless entry.
     {
         std::ofstream out(dir + "/settings.json", std::ios::binary);
-        out << R"({"env_vars": "FOO=bar", "send_crash_reports": true, "fast_flags": "nonsense"})";
+        out << R"({"env_vars": "DXVK_HUD=fps", "send_crash_reports": true, "fast_flags": "nonsense"})";
         out.close();
         Settings s = loadSettings(dir);
-        assert(s.envVars == "FOO=bar");
+        assert(s.envVars == "DXVK_HUD=fps");
         assert(s.fastFlags.player.empty());
 
         std::ofstream out2(dir + "/settings.json", std::ios::binary);
@@ -388,36 +383,35 @@ int main() {
 
     {
         Settings s;
-        s.envVars = "FOO=bar";
+        s.envVars = "DXVK_HUD=fps";
 
         auto pairs = launchEnvPairs(s);
         assert(pairs.size() == 2);
         assert(std::find(pairs.begin(), pairs.end(), std::string("TUXBLOX_HAPTICS=0")) ==
                pairs.end());
         assert(pairs[0] == "TUXBLOX_WEBVIEW_GPU=1");
-        assert(pairs[1] == "FOO=bar");
+        assert(pairs[1] == "DXVK_HUD=fps");
     }
 
     {
         std::ofstream out(dir + "/settings.json", std::ios::binary);
-        out << R"({"env_vars": "FOO=bar", "send_crash_reports": false, "channel": "canary",
+        out << R"({"env_vars": "DXVK_HUD=fps", "send_crash_reports": false, "channel": "canary",
                    "haptics": false})";
         out.close();
 
         Settings s = loadSettings(dir);
-        assert(s.envVars == "FOO=bar");
+        assert(s.envVars == "DXVK_HUD=fps");
         assert(s.channel == "canary");
     }
 
-    // A user variable wins, because it is appended after ours.
+    // The editor cannot override dedicated launcher controls.
     {
         Settings s;
         s.envVars = "TUXBLOX_WEBVIEW_GPU=0";
 
         auto pairs = launchEnvPairs(s);
-        assert(pairs.size() == 2);
+        assert(pairs.size() == 1);
         assert(pairs[0] == "TUXBLOX_WEBVIEW_GPU=1");
-        assert(pairs.back() == "TUXBLOX_WEBVIEW_GPU=0");
     }
 
     // Verifying Roblox is no longer a setting -- the compatibility layer always checks. A settings.json
@@ -425,11 +419,11 @@ int main() {
     // rather than being rejected as malformed and losing the user's other settings with it.
     {
         std::ofstream out(dir + "/settings.json", std::ios::binary);
-        out << R"({"env_vars": "FOO=bar", "send_crash_reports": false, "verify_integrity": false, "channel": "canary"})";
+        out << R"({"env_vars": "DXVK_HUD=fps", "send_crash_reports": false, "verify_integrity": false, "channel": "canary"})";
         out.close();
 
         Settings s = loadSettings(dir);
-        assert(s.envVars == "FOO=bar");
+        assert(s.envVars == "DXVK_HUD=fps");
         assert(s.channel == "canary");
     }
 
@@ -476,7 +470,7 @@ int main() {
 
     {
         std::ofstream out(dir + "/settings.json", std::ios::binary);
-        out << R"({"env_vars": "FOO=bar", "send_crash_reports": false, "channel": "canary"})";
+        out << R"({"env_vars": "DXVK_HUD=fps", "send_crash_reports": false, "channel": "canary"})";
         out.close();
 
         Settings s = loadSettings(dir);
@@ -524,9 +518,8 @@ int main() {
         s.envVars = "TUXBLOX_DEBUG=0";
 
         auto pairs = launchEnvPairs(s);
-        assert(pairs.size() == 3);
+        assert(pairs.size() == 2);
         assert(pairs[1] == "TUXBLOX_DEBUG=1");
-        assert(pairs.back() == "TUXBLOX_DEBUG=0");
     }
 
     // An existing settings.json naming neither new field must read as tour-unseen and
@@ -570,6 +563,68 @@ int main() {
         Settings back = loadSettings(dir);
         assert(back.welcomeSeen == true);
         fs::remove_all(dir);
+    }
+
+    // a file predating the setting takes DXVK
+    {
+        fs::create_directories(dir);
+        {
+            std::ofstream out(dir + "/settings.json");
+            out << R"({"send_crash_reports":false,"channel":"canary","env_vars":"DXVK_HUD=fps"})";
+        }
+        Settings s = loadSettings(dir);
+        assert(s.directxRuntime == "dxvk");
+        assert(s.channel == "canary");
+        assert(s.envVars == "DXVK_HUD=fps");
+        fs::remove_all(dir);
+    }
+
+    {
+        Settings s;
+        s.directxRuntime = "wined3d";
+        saveSettings(dir, s);
+        assert(loadSettings(dir).directxRuntime == "wined3d");
+
+        std::ofstream out(dir + "/settings.json");
+        out << R"({"send_crash_reports":false,"directx_runtime":"vkd3d"})";
+        out.close();
+        assert(loadSettings(dir).directxRuntime == "dxvk");
+        fs::remove_all(dir);
+    }
+
+    {
+        Settings s;
+        assert(s.directxRuntime == "dxvk");
+        auto pairs = launchEnvPairs(s);
+        assert(std::find(pairs.begin(), pairs.end(), std::string("TUXBLOX_USE_WINED3D=1")) ==
+               pairs.end());
+
+        s.directxRuntime = "wined3d";
+        auto wined3d = launchEnvPairs(s);
+        assert(std::find(wined3d.begin(), wined3d.end(), std::string("TUXBLOX_USE_WINED3D=1")) !=
+               wined3d.end());
+        assert(runsWineD3D(s));
+    }
+
+    {
+        Settings s;
+        s.directxRuntime = "wined3d";
+        assert(exportedEnvPairs(s).empty());
+    }
+
+    // an older build must read back exactly what it wrote
+    {
+        const std::string text = "DXVK_HUD=fps DXVK_FRAME_RATE=60 EMPTY=";
+        assert(joinEnvPairs(parseEnvPairs(text)) == text);
+        assert(joinEnvPairs({}).empty());
+        assert(joinEnvPairs({"", "A=1", ""}) == "A=1");
+    }
+
+    {
+        Settings s;
+        s.envVars = "LD_PRELOAD=x https_proxy=x NO_PROXY=* PATH=x TUXBLOX_USE_WINED3D=1 "
+                    "SSL_CERT_FILE=x DXVK_HUD=fps";
+        assert(exportedEnvPairs(s) == std::vector<std::string>{"DXVK_HUD=fps"});
     }
 
     fs::remove_all(dir);

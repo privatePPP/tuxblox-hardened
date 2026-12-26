@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: tuxblox\n"
 "Report-Msgid-Bugs-To: cherry@tuxblox.net\n"
-"POT-Creation-Date: 2026-12-17 22:49+0300\n"
+"POT-Creation-Date: 2026-12-25 20:37+0300\n"
 "Last-Translator: Yan Henridev <228758946+yanhenrique-"
 "dev@users.noreply.github.com>\n"
 "Language-Team: Spanish\n"
@@ -64,6 +64,10 @@ msgstr "Acerca de"
 
 msgid "Access Violation"
 msgstr ""
+
+#, fuzzy
+msgid "Add a variable"
+msgstr "Actualización disponible"
 
 msgid "Advanced"
 msgstr ""
@@ -243,6 +247,10 @@ msgstr ""
 "Se eliminaron los accesos directos y los controladores de URL, pero la "
 "carpeta de TuxBlox no se pudo borrar por completo. Es posible que debas "
 "eliminarla manualmente."
+
+#, fuzzy
+msgid "DirectX Runtime"
+msgstr "Instalar e iniciar"
 
 msgid "Distrobox GPU Passthrough"
 msgstr "Passthrough de GPU de Distrobox"
@@ -592,9 +600,9 @@ msgstr ""
 "No hay suficiente espacio en disco. Esta instalación necesita "
 "aproximadamente {0} MB libres."
 
-msgid "Not enough free disk space. TuxBlox requires at least 3GB free."
+msgid "Not enough free disk space. TuxBlox requires at least 4GB free."
 msgstr ""
-"No hay suficiente espacio en disco. TuxBlox requiere al menos 3 GB libres."
+"No hay suficiente espacio en disco. TuxBlox requiere al menos 4 GB libres."
 
 #, fuzzy
 msgid "Not installed"
@@ -730,6 +738,10 @@ msgstr "El release {0} no incluye un actualizador al que transferir."
 #, c++-format
 msgid "Release {0} publishes no updater to hand over to."
 msgstr "El release {0} no incluye un actualizador al que transferir."
+
+#, fuzzy
+msgid "Remove this variable"
+msgstr "Eliminar esta flag"
 
 msgid "Removes Roblox's cached files. They're created again when needed."
 msgstr ""
@@ -1015,6 +1027,9 @@ msgid ""
 msgstr ""
 "No hay una sesión gráfica para mostrar el instalador. Ejecuta el instalador "
 "desde tu escritorio o usa --headless para instalar desde la terminal."
+
+msgid "This computer's graphics driver is too old for DXVK."
+msgstr ""
 
 msgid ""
 "This copy of the installer has no interface attached to it. Download TuxBlox "
@@ -1814,9 +1829,6 @@ msgstr[1] "Nada en ejecución"
 #, c++-format
 #~ msgid "Release {0} · {1} channel"
 #~ msgstr "Versión {0} · canal {1}"
-
-#~ msgid "Remove this flag"
-#~ msgstr "Eliminar esta flag"
 
 #~ msgid "Resolving version"
 #~ msgstr "Resolviendo versión"

@@ -36,6 +36,7 @@ struct Settings {
     std::string channel = "stable";
     bool autoUpdate = false;
     std::string gpu;
+    std::string directxRuntime = "dxvk";
     bool webviewGpu = true;
     bool noRollback = false;
     bool virtualDesktop = false;
@@ -48,6 +49,7 @@ struct Settings {
     std::string theme = "system";
     // the welcome tour is shown once; absent means unseen.
     bool welcomeSeen = false;
+    std::string lastVersion;
     std::string language = "system";
     FastFlagSet fastFlags;
 };
@@ -57,8 +59,13 @@ void saveSettings(const std::string& installDir, const Settings& settings);
 
 std::vector<std::string> parseEnvPairs(const std::string& text);
 
+std::string joinEnvPairs(const std::vector<std::string>& pairs);
+
 std::vector<std::string> launchEnvPairs(const Settings& settings);
 
 std::vector<std::string> exportedEnvPairs(const Settings& settings);
+
+// whether a launch runs on Wine's Direct3D rather than DXVK.
+bool runsWineD3D(const Settings& settings);
 
 } // namespace tuxblox
